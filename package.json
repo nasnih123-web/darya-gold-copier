@@ -1,16 +1,15 @@
 {
   "name": "darya-gold-copier",
-  "version": "0.1.0-dev",
+  "version": "0.4.0",
   "private": true,
-  "description": "DaryaGold Smart Copier — one-way trade copier between two DaryaGold accounts (Chrome master → Firefox slave). Phase 1–3 scaffold: observation only, no clicking.",
+  "description": "DaryaGold Smart Copier — one-way trade copier between two DaryaGold accounts (Chrome master → Firefox slave) through a local Go native-messaging host.",
   "type": "module",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=20"
   },
   "workspaces": [
-    "packages/core",
-    "host"
+    "packages/core"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

@@ -1,1 +1,0 @@
-{ "name": "@dgsc/host", "version": "0.1.0-dev", "private": true, "type": "module", "main": "src/main.ts", "license": "UNLICENSED" }
