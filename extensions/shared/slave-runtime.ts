@@ -329,33 +329,47 @@ export class SlaveRuntime extends RuntimeBase {
     void this.pump();
   }
 
+  private pumping = false;
+
+  /** One command at a time; re-entrant calls (snapshot, new command, result) are coalesced by `pumping`. */
   private async pump(): Promise<void> {
-    if (this.executing || !this.pagePort || this.queue.length === 0) return;
-    const next = this.queue.shift()!;
-    const { cmd } = next;
-    if (this.p.halted || this.p.state !== "ACTIVE") {
-      await this.finishCommand(cmd.idempotencyKey, cmd, next.stamps, { status: "REFUSED", detail: this.p.halted ? REFUSE_FA.HALTED : REFUSE_FA.NOT_ACTIVE });
-      return void this.pump();
-    }
-    let slaveKey: string | undefined;
-    if (cmd.action === "CLOSE") {
-      const t = await this.env.db.getTrade(cmd.correlationId);
-      if (!t || !t.slaveKey || t.slaveLeg !== "OPEN") {
-        const status: CommandStatus = t?.slaveLeg === "CLOSED_EXTERNALLY" ? "ALREADY_CLOSED" : "NO_LINK";
-        await this.finishCommand(cmd.idempotencyKey, cmd, next.stamps, { status, detail: status === "NO_LINK" ? "کپی این معامله در Firefox باز نشده بود؛ چیزی برای بستن نیست" : "ردیف کپی قبلاً بسته شده بود" });
-        return void this.pump();
+    if (this.pumping) return;
+    this.pumping = true;
+    try {
+      while (!this.executing && this.pagePort && this.queue.length > 0) {
+        const next = this.queue.shift()!;
+        const { cmd } = next;
+        if (this.p.halted || this.p.state !== "ACTIVE") {
+          await this.finishCommand(cmd.idempotencyKey, cmd, next.stamps, { status: "REFUSED", detail: this.p.halted ? REFUSE_FA.HALTED : REFUSE_FA.NOT_ACTIVE });
+          continue;
+        }
+        let slaveKey: string | undefined;
+        if (cmd.action === "CLOSE") {
+          const t = await this.env.db.getTrade(cmd.correlationId);
+          if (!t || !t.slaveKey || t.slaveLeg !== "OPEN") {
+            const status: CommandStatus = t?.slaveLeg === "CLOSED_EXTERNALLY" ? "ALREADY_CLOSED" : "NO_LINK";
+            await this.finishCommand(cmd.idempotencyKey, cmd, next.stamps, { status, detail: status === "NO_LINK" ? "کپی این معامله در Firefox باز نشده بود؛ چیزی برای بستن نیست" : "ردیف کپی قبلاً بسته شده بود" });
+            continue;
+          }
+          slaveKey = t.slaveKey;
+        }
+        const port = this.pagePort;
+        if (!port) {
+          this.queue.unshift(next);
+          break;
+        }
+        const guard = setTimeout(() => {
+          if (this.executing?.key === cmd.idempotencyKey) {
+            this.executing = null;
+            void this.finishCommand(cmd.idempotencyKey, cmd, next.stamps, { status: "UNKNOWN", detail: "صفحه در مهلت پاسخی نداد" }).then(() => this.pump());
+          }
+        }, this.settings.confirmTimeoutMs + 6000);
+        this.executing = { key: cmd.idempotencyKey, pending: next, guard };
+        port.post({ type: "exec", cmd, ...(slaveKey ? { slaveKey } : {}), confirmTimeoutMs: this.settings.confirmTimeoutMs, allowReal: !this.realLock().locked });
       }
-      slaveKey = t.slaveKey;
+    } finally {
+      this.pumping = false;
     }
-    const guardMs = this.settings.confirmTimeoutMs + 6000;
-    const guard = setTimeout(() => {
-      if (this.executing?.key === cmd.idempotencyKey) {
-        this.executing = null;
-        void this.finishCommand(cmd.idempotencyKey, cmd, next.stamps, { status: "UNKNOWN", detail: "صفحه در مهلت پاسخی نداد" });
-      }
-    }, guardMs);
-    this.executing = { key: cmd.idempotencyKey, pending: next, guard };
-    this.pagePort.post({ type: "exec", cmd, ...(slaveKey ? { slaveKey } : {}), confirmTimeoutMs: this.settings.confirmTimeoutMs, allowReal: !this.realLock().locked });
   }
 
   /** After a restart / page loss: EXECUTING commands are resolved from the real table, never re-clicked. */

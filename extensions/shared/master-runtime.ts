@@ -97,6 +97,8 @@ export class MasterRuntime extends RuntimeBase {
     if (m.type !== "snapshot") return;
     this.page = { page: m.page, snap: m.snap, errors: m.errors, duplicateInstance: m.duplicateInstance, at: this.env.now() };
     const out = this.engine.onSnapshot(m.snap, m.tDetect);
+    // Commands first (latency, and so a close confirmed by «تاریخچه» in the same render ends as CLOSED, not CLOSE_SENT).
+    for (const c of out.commands) await this.dispatch(c);
     for (const e of out.events) {
       if (e.type === "MASTER_CLOSE_CONFIRMED") {
         await this.env.db.updateTrade(e.correlationId, (t) => ({ ...t, masterLeg: "CLOSED", masterExitPrice: e.closed.exitPrice, updatedAt: this.env.now() }));
@@ -109,7 +111,6 @@ export class MasterRuntime extends RuntimeBase {
         await this.event("HALT", e.detail);
       }
     }
-    for (const c of out.commands) await this.dispatch(c);
     await this.persist();
   }
 
