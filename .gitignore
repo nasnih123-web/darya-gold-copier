@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.zip
+*.xpi
+*.tsbuildinfo
+coverage/
+test-results/
+.DS_Store
