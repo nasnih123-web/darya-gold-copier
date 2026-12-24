@@ -1,0 +1,16 @@
+/* Phase 4 additions to the Phase 3 design tokens (ui/prototype/styles.css). */
+.state-ring.idle { background: rgba(142,163,194,.12); color: var(--muted); box-shadow: none; }
+.state-ring.err { background: var(--red-dim); color: var(--red); box-shadow: 0 0 0 6px rgba(244,63,94,.06); }
+.split { display: grid; gap: 16px; }
+.detail { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 28px; }
+.toast { position: fixed; inset-inline: 0; bottom: 18px; margin: 0 auto; width: max-content; max-width: 90vw; background: var(--surface); border: 1px solid var(--teal); color: var(--text); padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow); z-index: 10; font-size: 13px; }
+.toast.bad { border-color: var(--red); }
+tr.selected td { background: var(--teal-dim); }
+tbody tr { cursor: pointer; }
+.popup .hero-actions { flex-direction: row; flex-wrap: wrap; min-width: 0; gap: 8px; margin-top: 8px; }
+.popup .hero-actions .btn { flex: 1 1 auto; padding: 8px 10px; font-size: 12.5px; }
+.popup-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; }
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; direction: ltr; unicode-bidi: isolate; word-break: break-all; }
+.checklist li.bad .ic { color: var(--red); }
+.kv dd { word-break: break-word; }
+.confirm-row .input { min-width: 220px; }
