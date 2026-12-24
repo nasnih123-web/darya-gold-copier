@@ -10,7 +10,7 @@ import type { ViewModel } from "../runtime-base";
 import type { UiRequest } from "../ui-protocol";
 import { clockFa, h, icon, ms, num, pill, type Child } from "./dom";
 import { fixtureViewModel } from "./fixture-data";
-import { accountsView, controlButtons, fixtureBanner, homeView, onboardingView, settingsView, STATE_FA, statsView, tradesView, type Actions } from "./views";
+import { accountsView, controlButtons, fixtureBanner, homeView, linkSummary, onboardingView, settingsView, STATE_FA, statsView, tradesView, type Actions } from "./views";
 
 declare const __ROLE__: Role;
 const REAL_PATTERN = `${REAL_MAZANEH_URL}*`;
@@ -39,10 +39,38 @@ async function call(op: string, extra: Record<string, unknown> = {}): Promise<un
   return chrome.runtime.sendMessage({ type: "dgsc.ui", op, ...extra } as UiRequest);
 }
 
+/** Why the last load failed (shown instead of a bare "not answered"), and how many tries so far. */
+let loadError: string | null = null;
+let loadTries = 0;
+const LOAD_TIMEOUT_MS = 4000;
+
 async function load(): Promise<ViewModel | null> {
   if (fixture) return fixtureViewModel(__ROLE__);
-  const vm = (await call("get")) as ViewModel | { error: string } | undefined;
-  return vm && !("error" in vm) ? vm : null;
+  loadTries++;
+  try {
+    // Firefox: a background that is still starting (or was restarted) may not answer, and sendMessage can
+    // also reject ("Receiving end does not exist"). Time-box each try so the page never waits forever.
+    const vm = (await Promise.race([call("get"), new Promise((r) => setTimeout(() => r({ error: "TIMEOUT" }), LOAD_TIMEOUT_MS))])) as ViewModel | { error: string } | undefined;
+    if (vm && !("error" in vm)) {
+      loadError = null;
+      loadTries = 0;
+      return vm;
+    }
+    loadError = vm ? vm.error : "NO_ANSWER";
+  } catch (e) {
+    loadError = String(e instanceof Error ? e.message : e);
+  }
+  return null;
+}
+
+function waitingBox(): HTMLElement {
+  return h(
+    "div",
+    { class: "warnbox", "data-testid": "bg-waiting" },
+    h("div", {}, "پس‌زمینهٔ افزونه هنوز پاسخ نداده است… دوباره تلاش می‌شود."),
+    loadTries > 1 ? h("div", { class: "meta mono", style: "direction:ltr;text-align:left" }, `try ${loadTries}${loadError ? ` — ${loadError}` : ""}`) : null,
+    loadTries >= 6 ? h("div", { class: "meta" }, "اگر ادامه داشت: صفحهٔ افزونه‌ها (Firefox: about:debugging ← This Firefox ← Reload) را باز کنید و افزونه را یک بار Reload کنید.") : null,
+  );
 }
 
 let toast: HTMLElement | null = null;
@@ -115,7 +143,7 @@ function renderOptions() {
   const v = vm;
   if (v) document.documentElement.dataset.theme = v.settings.theme;
   if (!v) {
-    root.replaceChildren(h("main", { class: "main" }, h("div", { class: "warnbox" }, "پس‌زمینهٔ افزونه هنوز پاسخ نداده است…")));
+    root.replaceChildren(h("main", { class: "main" }, waitingBox()));
     return;
   }
   const [title, sub] = TITLES[page] ?? TITLES.home!;
@@ -128,7 +156,7 @@ function renderPopup() {
   const root = document.getElementById("app")!;
   const v = vm;
   if (!v) {
-    root.replaceChildren(h("div", { class: "warnbox" }, "پس‌زمینهٔ افزونه هنوز پاسخ نداده است…"));
+    root.replaceChildren(waitingBox());
     return;
   }
   document.documentElement.dataset.theme = v.settings.theme;
@@ -147,6 +175,7 @@ function renderPopup() {
         { class: "list" },
         h("div", { class: "list-item" }, h("div", { class: "body" }, h("div", { class: "title" }, "این حساب"), h("div", { class: "meta" }, v.self.tablesReadable.open ? `صفحه آماده · ${v.self.openCount ?? 0} ردیف باز` : "صفحهٔ مظنه آماده نیست")), pill(v.self.tablesReadable.open ? "ok" : "warn", v.self.tablesReadable.open ? "آماده" : "نه")),
         h("div", { class: "list-item" }, h("div", { class: "body" }, h("div", { class: "title" }, "میزبان محلی"), h("div", { class: "meta" }, t.host === "connected" ? `وصل · جفت‌سازی ${t.pairing ?? "—"}` : (t.error ?? "وصل نیست"))), pill(t.host === "connected" ? "ok" : "err", t.host === "connected" ? "وصل" : "نه")),
+        h("div", { class: "list-item" }, h("div", { class: "body" }, h("div", { class: "title" }, "لولهٔ دو میزبان"), h("div", { class: "meta", "data-testid": "popup-link" }, linkSummary(t))), pill(t.peer === "up" ? "ok" : "err", t.peer === "up" ? "وصل" : "نه")),
         h("div", { class: "list-item" }, h("div", { class: "body" }, h("div", { class: "title" }, v.role === "MASTER" ? "Firefox (مقصد)" : "Chrome (اصلی)"), h("div", { class: "meta" }, peer ? (peer.tablesReadable.open ? "صفحه آماده" : "صفحه آماده نیست") : "دیده نمی‌شود")), pill(peer?.tablesReadable.open ? "ok" : "warn", peer ? "متصل" : "نه")),
         h("div", { class: "list-item" }, h("div", { class: "body" }, h("div", { class: "title" }, "تأخیر آخرین کپی"), h("div", { class: "meta" }, `کپی‌های باز: ${v.activeCopies} · P95: ${ms(v.stats.openDetectToConfirm.p95)}`)), h("span", {}, v.lastLatencyMs === null ? "—" : num(v.lastLatencyMs), " ms")),
         v.lastOp ? h("div", { class: "list-item" }, h("div", { class: "body" }, h("div", { class: "title" }, "آخرین عملیات"), h("div", { class: "meta" }, v.lastOp))) : null,
@@ -158,10 +187,27 @@ function renderPopup() {
   root.replaceChildren(...kids.filter((k): k is Node | string => k !== null && k !== undefined && k !== false && typeof k !== "number"));
 }
 
+let inFlight = false;
+async function tick() {
+  if (inFlight) return; // never stack calls behind a background that is not answering
+  inFlight = true;
+  try {
+    await refresh();
+  } finally {
+    inFlight = false;
+  }
+}
+
 export function startUi(kind: "options" | "popup") {
   render = kind === "options" ? renderOptions : renderPopup;
-  if (!fixture) chrome.runtime.onMessage.addListener((m: { type?: string }) => void (m?.type === "dgsc.changed" && refresh()));
+  if (!fixture) chrome.runtime.onMessage.addListener((m: { type?: string }) => void (m?.type === "dgsc.changed" && tick()));
   window.addEventListener("hashchange", () => render());
-  void refresh();
-  setInterval(() => document.visibilityState === "visible" && void refresh(), 1000);
+  // While the background has not answered: retry with backoff (0.5 s, 1 s, 2 s … max 5 s). Once it
+  // answers: refresh once per second while visible (clock/peer freshness).
+  const loop = async () => {
+    if (document.visibilityState === "visible" || !vm) await tick();
+    const delay = vm ? 1000 : Math.min(500 * 2 ** Math.max(0, loadTries - 1), 5000);
+    setTimeout(() => void loop(), delay);
+  };
+  void loop();
 }

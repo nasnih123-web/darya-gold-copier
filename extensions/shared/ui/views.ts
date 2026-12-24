@@ -189,8 +189,25 @@ export function accountsView(vm: ViewModel, a: Actions): Child[] {
   ];
 }
 
+export const LINK_STATE_FA: Record<string, string> = {
+  UP: "برقرار",
+  SEARCHING: "در جست‌وجوی میزبان دیگر",
+  LISTENING: "منتظر میزبان دیگر (این طرف سرور لوله است)",
+  HANDSHAKE: "در حال احراز هویت دو میزبان",
+  NO_KEY: "کلید جفت‌سازی پیدا نشد — install.cmd را اجرا کنید",
+};
+
+/** One line for the popup / accounts page: pipe-link state and the host's last error. */
+export function linkSummary(t: ViewModel["transport"]): string {
+  if (t.host !== "connected") return t.error ?? "میزبان محلی وصل نیست";
+  if (!t.link) return t.peer === "up" ? "وصل" : "وصل نیست (میزبان قدیمی؛ نسخهٔ 0.4.1 را نصب کنید)";
+  const st = LINK_STATE_FA[t.link.state] ?? t.link.state;
+  return t.link.state === "UP" || !t.link.lastError ? st : `${st} — آخرین خطا: ${t.link.lastError}`;
+}
+
 function hostCard(vm: ViewModel, a: Actions): HTMLElement {
   const t = vm.transport;
+  const l = t.link;
   const out = h("div", { class: "meta", "data-testid": "link-test" });
   return h(
     "section",
@@ -204,7 +221,15 @@ function hostCard(vm: ViewModel, a: Actions): HTMLElement {
       h("dt", {}, "نسخه"),
       h("dd", { class: "mono" }, t.hostVersion ?? "—"),
       h("dt", {}, "مرورگر دیگر"),
-      h("dd", {}, t.peer === "up" ? "وصل" : "وصل نیست"),
+      h("dd", { "data-testid": "peer-state" }, t.peer === "up" ? "وصل" : "وصل نیست"),
+      h("dt", {}, "لولهٔ ارتباطی دو میزبان"),
+      h("dd", { "data-testid": "link-state" }, l ? `${LINK_STATE_FA[l.state] ?? l.state}${l.mode ? ` · ${l.mode === "server" ? "سرور" : "کلاینت"}` : ""}${l.attempts ? ` · تلاش ${num(l.attempts)}` : ""}` : t.host === "connected" ? "نامعلوم (میزبان قدیمی‌تر از 0.4.1)" : "—"),
+      l?.lastError ? h("dt", {}, "آخرین خطای میزبان") : null,
+      l?.lastError ? h("dd", { class: "mono", "data-testid": "link-error", style: "color:var(--amber);direction:ltr;text-align:left;word-break:break-word" }, `${l.lastError}${l.lastErrorAt ? ` (${clockFa(l.lastErrorAt)})` : ""}`) : null,
+      l?.peerPairing && t.pairing && l.peerPairing !== t.pairing ? h("dt", {}, "کد جفت‌سازی طرف دیگر") : null,
+      l?.peerPairing && t.pairing && l.peerPairing !== t.pairing ? h("dd", { class: "mono", style: "color:var(--red)" }, `${l.peerPairing} (با این طرف یکی نیست)`) : null,
+      l ? h("dt", {}, "نام لوله") : null,
+      l ? h("dd", { class: "mono", style: "direction:ltr;text-align:left;word-break:break-all;font-size:12px" }, l.pipe) : null,
       h("dt", {}, "کد جفت‌سازی این طرف"),
       h("dd", { class: "mono" }, t.pairing ?? "—"),
       h("dt", {}, "رفت‌وبرگشت تا میزبان"),
