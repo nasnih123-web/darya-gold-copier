@@ -107,7 +107,7 @@ export function startExtensionBackground(role: Role): void {
     }, () => undefined);
   });
   chrome.runtime.onMessage.addListener((msg: UiRequest, sender, sendResponse) => {
-    if (!msg || msg.type !== "dgsc.ui" || sender.id !== chrome.runtime.id || sender.tab) return;
+    if (!msg || msg.type !== "dgsc.ui" || !isExtensionPageSender(sender, chrome.runtime.id, chrome.runtime.getURL(""))) return;
     void ready().then((rt) => handleUi(rt, msg)).then(sendResponse, (e: unknown) => sendResponse({ error: e instanceof Error ? e.message : String(e) }));
     return true;
   });
@@ -117,6 +117,20 @@ export function startExtensionBackground(role: Role): void {
   const permChanged = () => void ready().then(async (rt) => rt.setRealPermission(await rt.env.realPermission()), () => undefined);
   chrome.permissions.onAdded?.addListener(permChanged);
   chrome.permissions.onRemoved?.addListener(permChanged);
+}
+
+/**
+ * UI requests are accepted only from this extension's own pages (popup, options). 0.4.1 rejected every sender
+ * with `sender.tab` to keep content scripts out — but the options page opens IN A TAB (options_ui.open_in_tab),
+ * so its messages carry `sender.tab` too and got no answer at all: Firefox resolved sendMessage with
+ * undefined and the dashboard sat on «پس‌زمینه… پاسخ نداده… NO_ANSWER» while the popup (no tab) worked.
+ * Now the test is the sender's URL: it must be on this extension's origin (moz-extension:// / chrome-extension://);
+ * a content script's sender URL is the DaryaGold page, so it is still refused.
+ */
+export function isExtensionPageSender(sender: { id?: string; url?: string }, runtimeId: string, extensionBaseUrl: string): boolean {
+  if (sender.id !== runtimeId) return false;
+  const url = sender.url ?? "";
+  return extensionBaseUrl.length > 0 && url.startsWith(extensionBaseUrl);
 }
 
 export async function handleUi(rt: MasterRuntime | SlaveRuntime, msg: UiRequest): Promise<unknown> {
