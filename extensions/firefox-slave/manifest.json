@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "DaryaGold Smart Copier — Slave (Firefox)",
   "short_name": "DG Smart Copier",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "حساب مقصد DaryaGold در Firefox — فرمان‌های Chrome را با همان حجم، حد سود و حد ضرر اجرا می‌کند؛ معاملات دستی شما را لمس نمی‌کند.",
   "browser_specific_settings": {
     "gecko": {

@@ -1,6 +1,6 @@
 {
   "name": "darya-gold-copier",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "description": "DaryaGold Smart Copier — one-way trade copier between two DaryaGold accounts (Chrome master → Firefox slave) through a local Go native-messaging host.",
   "type": "module",

@@ -17,7 +17,7 @@ for (const dir of ["chrome-master", "firefox-slave"]) {
   const m = JSON.parse(readFileSync(join(base, "manifest.json"), "utf8"));
   if (m.manifest_version !== 3) fail(`${dir}: not MV3`);
   if (!m.name.startsWith("DaryaGold Smart Copier")) fail(`${dir}: name`);
-  if (m.version !== "0.4.1") fail(`${dir}: version ${m.version}`);
+  if (m.version !== "0.4.2") fail(`${dir}: version ${m.version}`);
   if (JSON.stringify(m.permissions) !== JSON.stringify(PERMS)) fail(`${dir}: permissions must be exactly ${PERMS}`);
   if (JSON.stringify(m.host_permissions) !== JSON.stringify(ALLOWED_HOSTS)) fail(`${dir}: host_permissions`);
   if (JSON.stringify(m.optional_host_permissions) !== JSON.stringify(OPTIONAL_HOSTS)) fail(`${dir}: optional_host_permissions`);
