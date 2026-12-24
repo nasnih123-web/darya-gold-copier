@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "feature/**", "fix/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret scan (gitleaks 8.21.2)
+        run: |
+          curl -sSL -o gl.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz
+          tar xzf gl.tgz gitleaks
+          ./gitleaks detect --source . --redact --no-banner -v
+          rm -f gitleaks gl.tgz
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - name: Typecheck (tsc --strict)
+        run: npm run typecheck
+      - name: Lint (eslint)
+        run: npm run lint
+      - name: Unit tests (vitest — core, host, DOM snapshot on jsdom FIXTURE)
+        run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=artifacts/junit.xml
+      - name: Build both extensions
+        run: npm run build
+      - name: Validate manifests / no click code
+        run: npm run validate
+      - name: Firefox — web-ext lint (static AMO linter; Firefox runtime NOT tested)
+        run: |
+          mkdir -p artifacts
+          npx --yes web-ext@8.10.0 lint --source-dir dist/firefox-slave --warnings-as-errors --output text 2>&1 | tee artifacts/WEB_EXT_LINT.txt
+          test "${PIPESTATUS[0]}" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: darya-gold-copier-${{ github.sha }}
+          path: |
+            dist/
+            artifacts/
+          if-no-files-found: warn
