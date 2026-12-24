@@ -13,9 +13,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  host-go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: host-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.4"
+          cache-dependency-path: host-go/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: go vet (linux + windows)
+        run: |
+          go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+      - name: go test (framing, HMAC, replay, pipe bridge over unix socket)
+        run: go test -count=1 -v ./... 2>&1 | tee ../go-test.txt; test "${PIPESTATUS[0]}" -eq 0
+      - name: Build dgsc-host (windows/amd64 exe + linux/amd64)
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/dgsc-host.exe ./cmd/dgsc-host
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/dgsc-host-linux-amd64 ./cmd/dgsc-host
+          sha256sum dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dgsc-host-${{ github.sha }}
+          path: |
+            host-go/dist/
+            go-test.txt
+
   build-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,17 +71,21 @@ jobs:
         run: npm run typecheck
       - name: Lint (eslint)
         run: npm run lint
-      - name: Unit tests (vitest — core, host, DOM snapshot on jsdom FIXTURE)
+      - name: Unit + integration tests (vitest; FIXTURE integration on jsdom + fake-indexeddb)
         run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=artifacts/junit.xml
       - name: Build both extensions
         run: npm run build
-      - name: Validate manifests / no click code
+      - name: Validate manifests / ids / click-code placement / installer ids
         run: npm run validate
       - name: Firefox — web-ext lint (static AMO linter; Firefox runtime NOT tested)
         run: |
           mkdir -p artifacts
           npx --yes web-ext@8.10.0 lint --source-dir dist/firefox-slave --warnings-as-errors --output text 2>&1 | tee artifacts/WEB_EXT_LINT.txt
           test "${PIPESTATUS[0]}" -eq 0
+      - name: Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E (FIXTURE — two Chromium contexts, simulated site, Playwright relay)
+        run: npx playwright test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -56,4 +93,31 @@ jobs:
           path: |
             dist/
             artifacts/
+            test-results/
           if-no-files-found: warn
+
+  package:
+    needs: [host-go, build-test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: dgsc-host-${{ github.sha }}
+          path: host-artifact
+      - name: Package (Chrome zip, Firefox zip + unsigned xpi, Windows host zip, SHA256SUMS)
+        run: |
+          mkdir -p host-go/dist
+          cp host-artifact/host-go/dist/dgsc-host.exe host-go/dist/
+          node scripts/package.mjs release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darya-gold-copier-release-0.4.0-${{ github.sha }}
+          path: release/
