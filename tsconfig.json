@@ -26,6 +26,7 @@
     "packages/*/tests",
     "extensions/*/src",
     "vitest.config.ts",
-    "extensions/shared"
+    "extensions/shared",
+    "tests"
   ]
 }
