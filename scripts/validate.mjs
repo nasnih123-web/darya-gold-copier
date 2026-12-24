@@ -48,4 +48,10 @@ for (const dir of ["chrome-master", "firefox-slave"]) {
     if (clicks(content) !== 1) fail(`firefox-slave/content.js: expected exactly one click call site (executor), found ${clicks(content)}`);
   }
 }
+// The Windows installer must register the same host name and extension ids as the code.
+const ps = readFileSync("host-go/installer/install.ps1", "utf8");
+if (!ps.includes(`$ChromeId = '${CHROME_ID}'`)) fail("install.ps1: Chrome id differs from constants");
+if (!ps.includes("$GeckoId  = 'darya-gold-copier@local'")) fail("install.ps1: gecko id");
+if (!ps.includes("$HostName = 'ir.dgsc.copier_host'")) fail("install.ps1: host name");
+if (!/allowed_origins = @\("chrome-extension:\/\/\$ChromeId\/"\)/.test(ps)) fail("install.ps1: allowed_origins");
 if (!process.exitCode) console.log("validate: OK");
