@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آمار و گزارش — DaryaGold Smart Copier</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>آمار و گزارش</h1><div class="sub">جلسهٔ جاری · تأخیر از لحظهٔ تشخیص در Chrome تا تأیید ردیف در Firefox</div></div>
+      <div class="topbar-actions"><span class="sample-note" data-i="eye"><span data-i18n="sample"></span></span><div class="seg"><button class="on">جلسهٔ جاری</button><button>امروز</button><button>۷ روز</button></div><button class="btn" data-i="file"> خروجی CSV</button></div>
+    </div>
+    <section class="grid g-4">
+      <div class="card kpi"><div class="label">معاملات کپی‌شده</div><div class="value"><span class="num">۲۴</span></div><div class="foot">باز، بستن، تغییر و لغو</div></div>
+      <div class="card kpi"><div class="label">عملیات موفق</div><div class="value" style="color:var(--teal)"><span class="num">۲۳</span></div><div class="foot"><span class="num">۹۵٫۸٪</span></div></div>
+      <div class="card kpi"><div class="label">عملیات ناموفق</div><div class="value" style="color:var(--red)"><span class="num">۱</span></div><div class="foot">۱ مورد نیاز به بررسی شما</div></div>
+      <div class="card kpi"><div class="label">در انتظار</div><div class="value"><span class="num">۱</span></div><div class="foot">«اوردر» ثبت‌شده در هر دو حساب</div></div>
+    </section>
+    <section class="grid g-main mt">
+      <div class="card">
+        <div class="card-h"><h3>توزیع تأخیر (تشخیص ← تأیید)</h3><span class="hint">میلی‌ثانیه · هر ستون یک عملیات</span></div>
+        <div class="bars">
+          <div style="height:58%"></div><div style="height:61%"></div><div style="height:55%"></div><div style="height:63%"></div><div style="height:59%"></div><div style="height:57%"></div><div style="height:66%"></div><div style="height:60%"></div><div style="height:88%" class="hi"></div><div style="height:58%"></div><div style="height:62%"></div><div style="height:56%"></div><div style="height:64%"></div><div style="height:59%"></div><div style="height:61%"></div><div style="height:57%"></div><div style="height:72%"></div><div style="height:60%"></div><div style="height:58%"></div><div style="height:63%"></div><div style="height:57%"></div><div style="height:60%"></div><div style="height:96%" class="hi"></div>
+        </div>
+        <div class="axis"><span>قدیمی‌تر</span><span>جدیدتر</span></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>خلاصهٔ تأخیر</h3><span class="hint">بدون ادعای «تأخیر صفر»</span></div>
+        <div class="list">
+          <div class="list-item"><div class="body"><div class="title">میانه (Median)</div></div><div class="value num" style="font-weight:700">۴۴۹ ms</div></div>
+          <div class="list-item"><div class="body"><div class="title">P95</div></div><div class="value num" style="font-weight:700">۶۲۱ ms</div></div>
+          <div class="list-item"><div class="body"><div class="title">بیشینه (Max)</div></div><div class="value num" style="font-weight:700;color:var(--amber)">۷۸۴ ms</div></div>
+          <div class="list-item"><div class="body"><div class="title">میانگین</div></div><div class="value num" style="font-weight:700">۴۷۲ ms</div></div>
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:var(--muted)">زمان رخداد در حساب اصلی فقط با دقت ۱ ثانیه (ستون «زمان») در دسترس است و جداگانه گزارش می‌شود.</div>
+      </div>
+    </section>
+    <section class="grid g-2 mt">
+      <div class="card">
+        <div class="card-h"><h3>تاریخچهٔ تغییرات</h3></div>
+        <div class="list">
+          <div class="list-item"><div class="ic ok" data-i="check"></div><div class="body"><div class="title">تغییر حد سود · فروش سریع ۲</div><div class="meta"><span class="num">۵۳۰۵۰</span> ← <span class="num">۵۳۰۰۰</span> · در مقصد اعمال شد</div></div><div class="end num">۱۴:۱۱:۰۳</div></div>
+          <div class="list-item"><div class="ic ok" data-i="check"></div><div class="body"><div class="title">بستن معامله · فروش سریع ۱</div><div class="meta">تأیید با ردیف جدید در «تاریخچه» هر دو حساب</div></div><div class="end num">۱۴:۰۸:۴۷</div></div>
+          <div class="list-item"><div class="ic err" data-i="x"></div><div class="body"><div class="title">بستن انجام نشد · خرید سریع ۱</div><div class="meta">ردیف مقصد پس از کلیک هنوز در «معاملات باز» است — تکرار خودکار انجام نشد</div></div><div class="end num">۱۴:۰۶:۱۲</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>گزارش اختلاف دو حساب</h3><span class="pill err plain">۱ مورد</span></div>
+        <div class="list">
+          <div class="list-item"><div class="ic err" data-i="alert"></div><div class="body"><div class="title">خرید سریع ۱ — در اصلی بسته، در مقصد باز</div><div class="meta">پیشنهاد: معامله را در Firefox دستی ببندید یا «تلاش دوباره با تأیید» را بزنید</div></div><button class="btn btn-danger">بررسی</button></div>
+          <div class="list-item"><div class="ic ok" data-i="check"></div><div class="body"><div class="title">۲۳ پیوند دیگر منطبق‌اند</div><div class="meta">اختلاف قیمت ورود: میانه <span class="num">۰</span>، بیشینه <span class="num">۲</span> واحد</div></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="shell.js"></script>
+</body>
+</html>

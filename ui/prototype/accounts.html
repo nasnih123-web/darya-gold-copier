@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حساب‌ها — DaryaGold Smart Copier</title><link rel="stylesheet" href="styles.css">
+<style>
+.acc { padding: 0; overflow: hidden; }
+.acc-head { display: flex; align-items: center; gap: 14px; padding: 20px; border-bottom: 1px solid var(--border-soft); }
+.acc-logo { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; }
+.acc-logo svg.i { width: 24px; height: 24px; }
+.acc.master .acc-logo { background: rgba(26,143,214,.16); color: #4fb3ff; }
+.acc.slave .acc-logo { background: rgba(255,140,60,.14); color: #ff9b57; }
+.acc.master { border-top: 3px solid #1a8fd6; }
+.acc.slave { border-top: 3px solid #ff8a3d; }
+.acc-head h2 { margin: 0; font-size: 17px; }
+.acc-head .role { color: var(--muted); font-size: 12.5px; }
+.acc-head .pill { margin-inline-start: auto; }
+.acc-body { padding: 6px 20px 18px; }
+.acc-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border-soft); font-size: 13.5px; }
+.acc-row:last-child { border-bottom: 0; }
+.acc-row .k { color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.acc-row .v { font-weight: 600; }
+.acc-foot { display: flex; gap: 8px; padding: 0 20px 20px; }
+.flow { display: flex; align-items: center; justify-content: center; gap: 14px; color: var(--muted); font-size: 13px; padding: 14px; }
+.flow .line { flex: 1; height: 2px; background: linear-gradient(90deg, #ff8a3d, var(--teal), #1a8fd6); border-radius: 2px; opacity: .6; }
+</style></head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>حساب‌ها</h1><div class="sub">جهت کپی همیشه یک‌طرفه است: Chrome ← Firefox</div></div>
+      <div class="topbar-actions"><span class="sample-note" data-i="eye"><span data-i18n="sample"></span></span><button class="btn" data-i="refresh"> بررسی دوباره</button></div>
+    </div>
+
+    <section class="grid g-2">
+      <div class="card acc master">
+        <div class="acc-head"><div class="acc-logo" data-i="globe"></div><div><h2>Google Chrome</h2><div class="role">حساب اصلی (Master) · منبع معاملات · فقط مشاهده</div></div><span class="pill ok">متصل</span></div>
+        <div class="acc-body">
+          <div class="acc-row"><span class="k" data-i="plug"> اتصال به میزبان محلی</span><span class="v" style="color:var(--teal)">برقرار</span></div>
+          <div class="acc-row"><span class="k" data-i="shield"> ورود به DaryaGold</span><span class="v">وارد شده (نشست مرورگر)</span></div>
+          <div class="acc-row"><span class="k" data-i="file"> صفحهٔ باز</span><span class="v">دمو مظنه</span></div>
+          <div class="acc-row"><span class="k" data-i="layers"> معاملات باز</span><span class="v num">۳</span></div>
+          <div class="acc-row"><span class="k" data-i="clock"> سفارش‌های در انتظار</span><span class="v num">۱</span></div>
+          <div class="acc-row"><span class="k" data-i="eye"> ردیف‌های قدیمیِ پیش از شروع</span><span class="v"><span class="num">۱</span> (کپی نمی‌شود)</span></div>
+        </div>
+      </div>
+      <div class="card acc slave">
+        <div class="acc-head"><div class="acc-logo" data-i="globe"></div><div><h2>Mozilla Firefox</h2><div class="role">حساب مقصد (Slave) · اجرای کپی</div></div><span class="pill ok">متصل</span></div>
+        <div class="acc-body">
+          <div class="acc-row"><span class="k" data-i="plug"> اتصال به میزبان محلی</span><span class="v" style="color:var(--teal)">برقرار</span></div>
+          <div class="acc-row"><span class="k" data-i="shield"> ورود به DaryaGold</span><span class="v">وارد شده (نشست مرورگر)</span></div>
+          <div class="acc-row"><span class="k" data-i="file"> صفحهٔ باز</span><span class="v">دمو مظنه</span></div>
+          <div class="acc-row"><span class="k" data-i="layers"> معاملات متناظر (ساختهٔ کپی‌کننده)</span><span class="v num">۲</span></div>
+          <div class="acc-row"><span class="k" data-i="clock"> سفارش‌های متناظر</span><span class="v num">۱</span></div>
+          <div class="acc-row"><span class="k" data-i="lock"> معاملات دستی شما (دست‌نخورده)</span><span class="v num">۱</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="flow"><span>Firefox</span><div class="line"></div><span class="pill ok plain">جهت داده: فقط از Chrome به Firefox</span><div class="line"></div><span>Chrome</span></div>
+
+    <section class="card">
+      <div class="card-h"><h3>سلامت ارتباط</h3><span class="hint">ping دوطرفه هر ۵ ثانیه، فقط هنگام فعال بودن</span></div>
+      <div class="grid g-4">
+        <div class="kpi"><div class="label">Chrome ← میزبان</div><div class="value"><span class="num">۰٫۴</span><small>ms</small></div></div>
+        <div class="kpi"><div class="label">میزبان ← Firefox</div><div class="value"><span class="num">۰٫۶</span><small>ms</small></div></div>
+        <div class="kpi"><div class="label">امضای پیام‌ها</div><div class="value" style="font-size:18px;color:var(--teal)">HMAC معتبر</div></div>
+        <div class="kpi"><div class="label">آخرین پیام</div><div class="value" style="font-size:18px">۱ ثانیه پیش</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>راهنمای شروع — DaryaGold Smart Copier</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main">
+    <div class="ob">
+      <div class="topbar">
+        <div><h1>راهنمای شروع</h1><div class="sub">هفت گام ساده؛ بدون نیاز به دانش برنامه‌نویسی</div></div>
+        <div class="topbar-actions"><span class="sample-note" data-i="eye"><span data-i18n="sample"></span></span></div>
+      </div>
+      <div class="stepper" id="stepper"></div>
+      <section class="card ob-card" id="panel"></section>
+    </div>
+  </main>
+</div>
+<script src="shell.js"></script>
+<script>
+(function () {
+  const ok = (t, m) => `<li>${icon("check").replace('class="i"','class="i ic"')}<div><b>${t}</b>${m ? `<div style="color:var(--muted);font-size:12.5px">${m}</div>` : ""}</div></li>`;
+  const pend = (t, m) => `<li class="pending">${icon("clock").replace('class="i"','class="i ic"')}<div><b>${t}</b>${m ? `<div style="color:var(--muted);font-size:12.5px">${m}</div>` : ""}</div></li>`;
+  const STEPS = [
+    { t: "نصب روی Chrome", h: "افزونه را روی Chrome نصب کنید", lead: "Chrome مرورگر حساب اصلی است. افزونه فقط معاملات شما را مشاهده می‌کند و در Chrome هیچ کلیکی نمی‌کند.",
+      body: `<ul class="checklist">${ok("افزونه روی Chrome نصب شد", "نسخهٔ DaryaGold Smart Copier — Master")}${pend("میزبان محلی (dgsc-host) نصب شود", "یک بار اجرای فایل نصب ویندوز؛ بدون نیاز به مدیر سیستم")}</ul>` },
+    { t: "نصب روی Firefox", h: "افزونه را روی Firefox نصب کنید", lead: "Firefox مرورگر حساب مقصد است. معاملات جدید حساب اصلی در اینجا تکرار می‌شوند.",
+      body: `<ul class="checklist">${pend("افزونهٔ Firefox نصب شود", "DaryaGold Smart Copier — Slave")}${pend("اجازهٔ ارتباط با میزبان محلی", "Firefox هنگام نصب این اجازه را نشان می‌دهد")}</ul>` },
+    { t: "ورود به حساب‌ها", h: "خودتان وارد هر دو حساب شوید", lead: "رمز یا کد ورود شما هرگز در اختیار افزونه قرار نمی‌گیرد. در هر مرورگر صفحهٔ دموی مظنه را باز کنید.",
+      body: `<ul class="checklist">${ok("Chrome: وارد DaryaGold شده‌اید", "صفحهٔ «دموی معاملات مظنه طلا» باز است")}${pend("Firefox: منتظر ورود شما…", "پس از ورود، این مورد خودکار تیک می‌خورد")}</ul>` },
+    { t: "تأیید نقش‌ها", h: "حساب اصلی و مقصد را تأیید کنید", lead: "دو حساب باید متفاوت باشند. جهت کپی همیشه از Chrome به Firefox است.",
+      body: `<ul class="checklist">${ok("Chrome = حساب اصلی (منبع)")}${ok("Firefox = حساب مقصد (اجرا)")}${pend("تأیید کنید که این دو حساب متفاوت‌اند")}</ul><div class="confirm-row"><button class="btn btn-primary">تأیید نقش‌ها</button></div>` },
+    { t: "سلامت ارتباط", h: "بررسی سلامت ارتباط دو افزونه", lead: "یک پیام آزمایشی امضاشده از Chrome به Firefox و برگشت فرستاده می‌شود.",
+      body: `<ul class="checklist">${ok("Chrome ← میزبان محلی", "۰٫۴ میلی‌ثانیه")}${ok("میزبان محلی ← Firefox", "۰٫۶ میلی‌ثانیه")}${ok("کلید جفت‌سازی و امضای HMAC معتبر")}</ul><div class="confirm-row"><button class="btn" data-i="refresh">${" "}آزمایش دوباره</button></div>` },
+    { t: "آزمایش شبیه‌سازی", h: "اجرای آزمایشی در حالت مشاهده و شبیه‌سازی", lead: "یک معاملهٔ دمو در Chrome باز و بسته کنید. افزونهٔ Firefox فقط نشان می‌دهد چه کاری انجام می‌داد — هیچ کلیکی انجام نمی‌شود.",
+      body: `<ul class="checklist">${ok("باز شدن «خرید سریع ۱» تشخیص داده شد", "فرمان شبیه‌سازی‌شده: خرید سریع، مقدار ۱، حد سود ۷۰۰۰۰، حد ضرر ۳۰۰۰۰")}${ok("بستن تشخیص داده شد و با ردیف «تاریخچه» تأیید شد")}${pend("حداقل ۳ چرخهٔ موفق", "۱ از ۳")}</ul>` },
+    { t: "فعال‌سازی واقعی", h: "فعال‌سازی اجرای واقعی معاملات", lead: "پس از این مرحله، افزونهٔ Firefox واقعاً روی دکمه‌های حساب مقصد کلیک می‌کند.", locked: true,
+      body: `<div class="warnbox">${icon("alert")}<div><b>پیش از ادامه بخوانید.</b> کپی معاملات بین دو حساب ممکن است طبق قوانین DaryaGold مجاز نباشد و به مسدودشدن حساب‌ها منجر شود. اجرای خودکار ممکن است با قیمت متفاوت انجام شود یا شکست بخورد؛ مسئولیت ضرر با شماست. بازار واقعی جداگانه و فقط با اجازهٔ مرورگر باز می‌شود.</div></div>
+      <ul class="checklist">${ok("مراحل ۱ تا ۶ کامل شده")}${pend("قوانین DaryaGold را خوانده‌ام و مسئولیت را می‌پذیرم")}${pend("بازار: دمو (پیش‌فرض) / واقعی (درخواست اجازهٔ جداگانه)")}</ul>
+      <div class="confirm-row"><input class="input" placeholder="برای تأیید بنویسید: فعال‌سازی کپی" style="min-width:300px"><button class="btn btn-primary" disabled>فعال‌سازی</button></div>` },
+  ];
+  const n = Math.min(7, Math.max(1, +(new URLSearchParams(location.search).get("step") || 7)));
+  document.getElementById("stepper").innerHTML = STEPS.map((s, i) => {
+    const cls = i + 1 < n ? "done" : i + 1 === n ? "current" : s.locked ? "locked" : "";
+    return `<div class="step ${cls}"><div class="dot">${i + 1 < n ? icon("check") : s.locked && i + 1 !== n ? icon("lock") : (i + 1).toLocaleString("fa-IR")}</div><div>${s.t}</div></div>`;
+  }).join("");
+  const s = STEPS[n - 1];
+  document.getElementById("panel").innerHTML = `<div style="color:var(--teal);font-size:12.5px;font-weight:600;margin-bottom:4px">مرحلهٔ ${n.toLocaleString("fa-IR")} از ۷</div><h2>${s.h}</h2><p class="lead">${s.lead}</p>${s.body}
+    <div class="ob-foot"><button class="btn btn-ghost">${n > 1 ? "مرحلهٔ قبل" : ""}</button>${n < 7 ? `<button class="btn btn-primary">مرحلهٔ بعد</button>` : ""}</div>`;
+  document.querySelectorAll("#panel [data-i]").forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.getAttribute("data-i"))));
+})();
+</script>
+</body>
+</html>

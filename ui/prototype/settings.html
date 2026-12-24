@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تنظیمات — DaryaGold Smart Copier</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>تنظیمات</h1><div class="sub">هر تنظیم بلافاصله ذخیره می‌شود</div></div>
+      <div class="topbar-actions"><span class="sample-note" data-i="eye"><span data-i18n="sample"></span></span></div>
+    </div>
+    <div class="settings">
+      <nav class="settings-nav">
+        <a href="#" class="active" data-i="layers"> کپی معاملات</a>
+        <a href="#" data-i="users"> حساب‌ها</a>
+        <a href="#" data-i="plug"> اتصال دو مرورگر</a>
+        <a href="#" data-i="bell"> اعلان‌ها</a>
+        <a href="#" data-i="file"> گزارش‌ها</a>
+        <a href="#" data-i="shield"> امنیت</a>
+        <a href="#" data-i="sun"> زبان و ظاهر</a>
+      </nav>
+      <div class="grid">
+        <section class="card">
+          <div class="card-h"><h3>کپی معاملات</h3></div>
+          <div class="field"><div><div class="fl">کپی معاملات</div><div class="fh">خاموش کردن = توقف عادی؛ معاملات باز دست نمی‌خورند</div></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+          <div class="field"><div><div class="fl">حجم</div><div class="fh">همیشه دقیقاً برابر با حساب اصلی — بدون ضریب</div></div><span class="pill ok plain">۱ : ۱ (ثابت)</span></div>
+          <div class="field"><div><div class="fl">سقف حجم هر معامله</div><div class="fh">معاملهٔ بزرگ‌تر کپی نمی‌شود و هشدار می‌دهد (کاهش حجم انجام نمی‌شود)</div></div><input class="input num" value="۳" style="width:110px;text-align:center"></div>
+          <div class="field"><div><div class="fl">حداکثر معاملات هم‌زمان در مقصد</div><div class="fh">پس از رسیدن به سقف، بازکردن جدید متوقف می‌شود؛ بستن ادامه دارد</div></div><input class="input num" value="۵" style="width:110px;text-align:center"></div>
+          <div class="field"><div><div class="fl">مهلت اعتبار رویداد باز کردن</div><div class="fh">رویداد کهنه‌تر از این (مثلاً پس از قطع اتصال) اجرا نمی‌شود</div></div><select class="input"><option>۵ ثانیه</option><option>۱۰ ثانیه</option><option>۳۰ ثانیه</option></select></div>
+          <div class="field"><div><div class="fl">کپی سفارش‌های «اوردر»</div><div class="fh">ثبت، لغو و فعال‌شدن سفارش در انتظار</div></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+          <div class="field"><div><div class="fl">کپی تغییر حد سود / حد ضرر</div><div class="fh">نیاز به کالیبراسیون فرم «ویرایش» روی صفحهٔ واقعی</div></div><span class="pill warn plain">نیاز به کالیبراسیون</span></div>
+        </section>
+        <section class="card">
+          <div class="card-h"><h3>امنیت</h3></div>
+          <div class="field"><div><div class="fl">بازار واقعی</div><div class="fh">فقط از مرحلهٔ ۷ راهنمای شروع با تأیید صریح شما باز می‌شود</div></div><span class="pill warn" data-i="lock"> قفل</span></div>
+          <div class="field"><div><div class="fl">میان‌بر توقف اضطراری</div><div class="fh">در هر دو مرورگر کار می‌کند</div></div><span class="mono" style="background:var(--surface-2);padding:4px 10px;border-radius:8px;border:1px solid var(--border)">Alt+Shift+S</span></div>
+          <div class="field"><div><div class="fl">کلید جفت‌سازی دو افزونه</div><div class="fh">ساختن کلید جدید، ارتباط فعلی را قطع می‌کند</div></div><button class="btn" data-i="refresh"> ساخت کلید جدید</button></div>
+        </section>
+        <section class="card">
+          <div class="card-h"><h3>زبان و ظاهر</h3></div>
+          <div class="field"><div><div class="fl">زبان</div></div><select class="input"><option>فارسی</option><option>English</option></select></div>
+          <div class="field"><div><div class="fl">ظاهر</div></div><div class="seg"><button class="on">تیره</button><button>روشن</button><button>مطابق سیستم</button></div></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="shell.js"></script>
+</body>
+</html>

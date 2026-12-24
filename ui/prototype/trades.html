@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>معاملات — DaryaGold Smart Copier</title><link rel="stylesheet" href="styles.css">
+<style>.split { display: grid; gap: 16px; } .detail { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 28px; }</style></head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>معاملات</h1><div class="sub">فقط معاملات و سفارش‌هایی که پس از شروع کپی ساخته شده‌اند</div></div>
+      <div class="topbar-actions"><span class="sample-note" data-i="eye"><span data-i18n="sample"></span></span></div>
+    </div>
+    <div class="toolbar">
+      <div class="seg"><button class="on">همه</button><button>باز</button><button>در انتظار</button><button>بسته</button><button>عدم تطبیق</button></div>
+    </div>
+    <div class="split">
+      <div class="card" style="padding:0">
+        <div class="table-wrap" style="border:0">
+          <table>
+            <thead><tr><th>نماد</th><th>نوع</th><th>حجم</th><th>قیمت ورود</th><th>حد سود</th><th>حد ضرر</th><th>اصلی</th><th>مقصد</th><th>اختلاف / تأخیر</th><th>تطبیق</th></tr></thead>
+            <tbody>
+              <tr class="selected"><td>مظنه</td><td><span class="tag buy">خرید سریع</span></td><td class="num">۱</td><td class="num">۵۳۴۱۷</td><td class="num">۷۰۰۰۰</td><td class="num">۳۰۰۰۰</td><td><span class="pill ok">باز</span></td><td><span class="pill ok">باز</span></td><td><span class="num">+۱</span> · <span class="num">۴۳۸ms</span></td><td><span class="pill ok plain">منطبق</span></td></tr>
+              <tr><td>مظنه</td><td><span class="tag sell">فروش سریع</span></td><td class="num">۲</td><td class="num">۵۳۳۹۲</td><td class="num">۵۳۰۰۰</td><td class="num">۵۳۶۰۰</td><td><span class="pill ok">باز</span></td><td><span class="pill ok">باز</span></td><td><span class="num">۰</span> · <span class="num">۴۶۱ms</span></td><td><span class="pill ok plain">منطبق</span></td></tr>
+              <tr><td>مظنه</td><td><span class="tag buy">اوردر خرید</span></td><td class="num">۲</td><td class="num">۵۳۳۰۰</td><td class="num">۵۳۷۰۰</td><td class="num">۵۳۱۰۰</td><td><span class="pill warn">در انتظار</span></td><td><span class="pill warn">در انتظار</span></td><td><span class="num">—</span> · <span class="num">۵۱۲ms</span></td><td><span class="pill ok plain">منطبق</span></td></tr>
+              <tr><td>مظنه</td><td><span class="tag sell">فروش سریع</span></td><td class="num">۱</td><td class="num">۵۳۳۵۰</td><td class="num">—</td><td class="num">۵۳۵۰۰</td><td><span class="pill idle">بسته</span></td><td><span class="pill idle">بسته</span></td><td><span class="num">−۲</span> · <span class="num">۴۰۹ms</span></td><td><span class="pill ok plain">منطبق</span></td></tr>
+              <tr><td>مظنه</td><td><span class="tag buy">خرید سریع</span></td><td class="num">۱</td><td class="num">۵۳۳۱۰</td><td class="num">۵۳۶۰۰</td><td class="num">۵۳۰۰۰</td><td><span class="pill idle">بسته</span></td><td><span class="pill err">باز</span></td><td><span class="num">—</span></td><td><span class="pill err plain">عدم تطبیق</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <section class="card">
+        <div class="card-h"><h3>جزئیات معاملهٔ انتخاب‌شده</h3><span class="pill ok plain">منطبق</span></div>
+        <div class="detail"><div>
+        <dl class="kv">
+          <dt>شناسهٔ ارتباط</dt><dd class="mono">7f3c2e10-…-a91e</dd>
+          <dt>نوع</dt><dd>خرید سریع</dd>
+          <dt>حجم (هر دو)</dt><dd class="num">۱</dd>
+          <dt>ورود اصلی / مقصد</dt><dd><span class="num">۵۳۴۱۷</span> / <span class="num">۵۳۴۱۸</span></dd>
+          <dt>حد سود / حد ضرر</dt><dd><span class="num">۷۰۰۰۰</span> / <span class="num">۳۰۰۰۰</span></dd>
+        </dl>
+        </div><div>
+        <div class="card-h"><h3 style="font-size:13.5px">زمان‌بندی</h3></div>
+        <ul class="timeline">
+          <li>تشخیص در Chrome<div class="t"><span class="num">۱۳:۴۴:۱۲.۰۴۱</span></div></li>
+          <li>ارسال فرمان<div class="t"><span class="num">+۳ ms</span></div></li>
+          <li>دریافت در Firefox<div class="t"><span class="num">+۴ ms</span></div></li>
+          <li>کلیک روی «خرید»<div class="t"><span class="num">+۲۲ ms</span></div></li>
+          <li>تأیید ردیف در مقصد<div class="t"><span class="num">+۴۳۸ ms</span></div></li>
+        </ul>
+        </div></div>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="shell.js"></script>
+</body>
+</html>

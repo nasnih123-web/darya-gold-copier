@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>وضعیت — DaryaGold Smart Copier</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>وضعیت سیستم</h1><div class="sub">همه‌چیز در یک نگاه — Chrome (اصلی) ← Firefox (مقصد)</div></div>
+      <div class="topbar-actions"><span class="sample-note" data-i="eye"><span data-i18n="sample"></span></span></div>
+    </div>
+
+    <section class="card hero">
+      <div>
+        <div class="hero-state">
+          <div class="state-ring" data-i="bolt"></div>
+          <div><h2>کپی معاملات فعال است</h2><p>از <span class="num">۱۴:۰۲:۱۸</span> — فقط معاملات جدیدِ پس از شروع کپی می‌شوند. حالت: دمو / شبیه‌سازی</p></div>
+        </div>
+        <div class="links-row">
+          <div class="link-node" data-i="globe"> Chrome · حساب اصلی <span class="pill ok">متصل</span></div>
+          <span class="link-arrow" data-i="arrow"></span>
+          <div class="link-node" data-i="plug"> میزبان محلی <span class="pill ok">سالم</span></div>
+          <span class="link-arrow" data-i="arrow"></span>
+          <div class="link-node" data-i="globe"> Firefox · حساب مقصد <span class="pill ok">متصل</span></div>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-lg btn-primary" disabled data-i="play"> شروع کپی</button>
+        <button class="btn btn-lg btn-stop" data-i="stop"> توقف کپی</button>
+      </div>
+    </section>
+
+    <section class="grid g-4 mt">
+      <div class="card kpi"><div class="label" data-i="clock"> تأخیر لحظه‌ای (تشخیص ← تأیید)</div><div class="value"><span class="num">۴۳۸</span><small>میلی‌ثانیه</small></div><div class="foot">میانه ۲۰ عملیات آخر: ۴۴۹ ms</div></div>
+      <div class="card kpi"><div class="label" data-i="layers"> معاملات فعال کپی‌شده</div><div class="value"><span class="num">۲</span></div><div class="foot">۲ از ۲ تطبیق‌شده</div></div>
+      <div class="card kpi"><div class="label" data-i="clock"> سفارش‌های در انتظار</div><div class="value"><span class="num">۱</span></div><div class="foot">«اوردر» خرید در ۵۳۳۰۰</div></div>
+      <div class="card kpi"><div class="label" data-i="shield"> وضعیت تطبیق</div><div class="value" style="color:var(--teal)">منطبق</div><div class="foot">آخرین بررسی: ۲ ثانیه پیش</div></div>
+    </section>
+
+    <section class="grid g-main mt">
+      <div class="card">
+        <div class="card-h"><h3>آخرین عملیات</h3><a class="hint" href="trades.html">همهٔ معاملات</a></div>
+        <div class="list">
+          <div class="list-item"><div class="ic ok" data-i="check"></div><div class="body"><div class="title">باز شدن معامله · <span class="tag buy">خرید سریع</span> مقدار <span class="num">۱</span></div><div class="meta">ورود اصلی <span class="num">۵۳۴۱۷</span> · مقصد <span class="num">۵۳۴۱۸</span> (اختلاف <span class="num">+۱</span>) · حد سود <span class="num">۷۰۰۰۰</span> · حد ضرر <span class="num">۳۰۰۰۰</span></div></div><div class="end"><span class="num">۴۳۸ ms</span></div></div>
+          <div class="list-item"><div class="ic ok" data-i="check"></div><div class="body"><div class="title">ثبت سفارش در انتظار · <span class="tag buy">اوردر خرید</span> مقدار <span class="num">۲</span></div><div class="meta">قیمت فعال‌سازی <span class="num">۵۳۳۰۰</span> · در هر دو حساب ثبت شد</div></div><div class="end"><span class="num">۵۱۲ ms</span></div></div>
+          <div class="list-item"><div class="ic warn" data-i="eye"></div><div class="body"><div class="title">معاملهٔ دستی در Firefox نادیده گرفته شد</div><div class="meta">ردیفی که کپی‌کننده نساخته، هرگز لمس نمی‌شود</div></div><div class="end">۱ دقیقه پیش</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>هشدارها</h3><span class="pill warn plain">۱ مورد</span></div>
+        <div class="list">
+          <div class="list-item"><div class="ic warn" data-i="alert"></div><div class="body"><div class="title">تسویهٔ اعلام‌شده توسط سایت</div><div class="meta">سایت اعلام کرده همهٔ معاملات امروز ساعت <span class="num">۲۱:۴۵</span> تسویه می‌شوند. این بستن‌ها کپی نمی‌شوند؛ فقط تطبیق انجام می‌شود.</div></div></div>
+          <div class="list-item"><div class="ic" data-i="lock"></div><div class="body"><div class="title">بازار واقعی قفل است</div><div class="meta">فعال‌سازی فقط در مرحلهٔ ۷ راهنمای شروع با تأیید صریح شما</div></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="shell.js"></script>
+</body>
+</html>
