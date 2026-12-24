@@ -10,7 +10,7 @@ import type { ViewModel } from "../runtime-base";
 import type { UiRequest } from "../ui-protocol";
 import { clockFa, h, icon, ms, num, pill, type Child } from "./dom";
 import { fixtureViewModel } from "./fixture-data";
-import { accountsView, controlButtons, fixtureBanner, homeView, linkSummary, onboardingView, settingsView, STATE_FA, statsView, tradesView, type Actions } from "./views";
+import { accountsView, controlButtons, fixtureBanner, homeView, linkSummary, onboardingView, settingsView, STATE_FA, statsView, tradesView, versionWarning, type Actions } from "./views";
 
 declare const __ROLE__: Role;
 const REAL_PATTERN = `${REAL_MAZANEH_URL}*`;
@@ -166,6 +166,7 @@ function renderPopup() {
   const kids: Child[] = [
     h("div", { class: "brand" }, h("div", { class: "brand-mark" }, "DG"), h("div", {}, h("div", { class: "brand-name" }, "DaryaGold Smart Copier"), h("div", { class: "brand-sub" }, v.role === "MASTER" ? "Chrome · حساب اصلی" : "Firefox · حساب مقصد"))),
     fixtureBanner(v),
+    versionWarning(v),
     h("section", { class: "card", style: "padding:14px" }, h("div", { class: "card-h" }, h("h3", { "data-testid": "copier-state" }, STATE_FA[st]), pill(st === "ACTIVE" ? "ok" : st === "EMERGENCY_STOP" ? "err" : "idle", st === "ACTIVE" ? (v.copier.market === "REAL" ? "واقعی" : "دمو") : "—")), v.copier.haltReason ? h("div", { class: "meta", style: "color:var(--amber)" }, v.copier.haltReason) : null, controlButtons(v, actions, false)),
     h(
       "section",

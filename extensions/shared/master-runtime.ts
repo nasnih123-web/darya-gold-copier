@@ -86,6 +86,7 @@ export class MasterRuntime extends RuntimeBase {
       account: this.selfStatus(Object.keys(this.engine.st.links).length),
       copier: { state: this.p.state, sessionId: this.p.sessionId, halted: this.p.state === "EMERGENCY_STOP", haltReason: this.p.haltReason },
       pairing: this.env.transport.status().pairing,
+      extVersion: VERSION,
     };
   }
 

@@ -80,6 +80,22 @@ export interface HbBody {
   copier: { state: CopierState; sessionId: string | null; halted: boolean; haltReason: string | null };
   /** Fingerprint of the pairing key as reported by this side's host (both sides must show the same). */
   pairing: string | null;
+  /** Extension version of the sender (since 0.4.2; absent ⇒ the peer is 0.4.1 or older). */
+  extVersion?: string;
+}
+
+export type VersionCheck =
+  | { state: "NO_PEER" }
+  | { state: "SAME"; self: string; peer: string }
+  | { state: "DIFFERENT"; self: string; peer: string }
+  | { state: "PEER_TOO_OLD"; self: string };
+
+/** Compare this extension's version with the one the other browser last reported. */
+export function checkVersions(self: string, peer: { extVersion?: unknown } | null | undefined): VersionCheck {
+  if (!peer) return { state: "NO_PEER" };
+  const v = typeof peer.extVersion === "string" && peer.extVersion.length > 0 && peer.extVersion.length < 32 ? peer.extVersion : null;
+  if (v === null) return { state: "PEER_TOO_OLD", self };
+  return v === self ? { state: "SAME", self, peer: v } : { state: "DIFFERENT", self, peer: v };
 }
 export type StatusBody = Omit<HbBody, "kind"> & { kind: "status" };
 

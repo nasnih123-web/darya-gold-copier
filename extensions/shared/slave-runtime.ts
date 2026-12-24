@@ -98,6 +98,7 @@ export class SlaveRuntime extends RuntimeBase {
       account: this.selfStatus((await this.linkedOpen()).length),
       copier: { state: this.p.state, sessionId: this.p.sessionId, halted: this.p.halted, haltReason: this.p.haltReason },
       pairing: this.env.transport.status().pairing,
+      extVersion: VERSION,
     };
   }
 

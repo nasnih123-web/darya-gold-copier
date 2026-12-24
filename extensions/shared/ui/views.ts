@@ -4,6 +4,7 @@
  * controls. FIXTURE mode renders a clearly labelled sample view model and its buttons do nothing.
  */
 import { CONFIRM_PHRASE_FA, MIN_SIMULATION_CYCLES } from "../../../packages/core/src/real-lock";
+import { checkVersions } from "../../../packages/core/src/wire";
 import { LIMITS } from "../../../packages/core/src/settings";
 import { matchState, type TradeRecord } from "../../../packages/core/src/stats";
 import type { LatencySummary } from "../../../packages/core/src/latency";
@@ -35,6 +36,30 @@ const card = (title: string | null, ...kids: Child[]) => h("section", { class: "
 const kpi = (label: string, ic: string, value: Child, foot: Child) => h("div", { class: "card kpi" }, h("div", { class: "label" }, icon(ic), ` ${label}`), h("div", { class: "value" }, value), h("div", { class: "foot" }, foot));
 const listItem = (ic: string, cls: string, title: Child, meta: Child, end?: Child) =>
   h("div", { class: "list-item" }, h("div", { class: `ic ${cls}` }, icon(ic)), h("div", { class: "body" }, h("div", { class: "title" }, title), h("div", { class: "meta" }, meta)), end ? h("div", { class: "end" }, end) : null);
+
+/** Visible warning when Chrome and Firefox run different extension versions (0.4.2+; an older peer reports none). */
+export function versionWarning(vm: ViewModel): Child {
+  const c = checkVersions(vm.version, vm.peer?.body);
+  if (c.state === "NO_PEER" || c.state === "SAME") return null;
+  const me = vm.role === "MASTER" ? "Chrome" : "Firefox";
+  const other = vm.role === "MASTER" ? "Firefox" : "Chrome";
+  const peerV = c.state === "DIFFERENT" ? `v${c.peer}` : "قدیمی‌تر از 0.4.2 (نسخه را اعلام نمی‌کند)";
+  return h(
+    "div",
+    { class: "warnbox", "data-testid": "version-warning" },
+    icon("alert"),
+    h(
+      "div",
+      {},
+      h("b", {}, "نسخهٔ دو افزونه یکی نیست — "),
+      h("span", { class: "mono", style: "direction:ltr;unicode-bidi:isolate" }, `${me} v${c.self}`),
+      " · ",
+      h("span", { class: "mono", style: "direction:ltr;unicode-bidi:isolate" }, `${other}: `),
+      h("span", {}, peerV),
+      h("div", { class: "meta" }, "هر دو افزونه را از همان بستهٔ انتشار به‌روز کنید (Chrome: chrome://extensions ← Reload؛ Firefox: نصب فایل xpi تازه) و سپس هر دو صفحهٔ مظنه را تازه کنید."),
+    ),
+  );
+}
 
 export function fixtureBanner(vm: ViewModel): Child {
   return vm.fixture ? h("div", { class: "warnbox", "data-fixture": "1" }, icon("eye"), h("div", {}, h("b", {}, "حالت نمایشی (FIXTURE) — "), "این داده‌ها نمونه‌اند و از حساب شما نیستند؛ دکمه‌ها کاری انجام نمی‌دهند.")) : null;
@@ -96,6 +121,7 @@ export function homeView(vm: ViewModel, a: Actions): Child[] {
   const diverged = vm.stats.diverged;
   return [
     fixtureBanner(vm),
+    versionWarning(vm),
     h(
       "section",
       { class: "card hero" },
@@ -179,6 +205,7 @@ export function accountsView(vm: ViewModel, a: Actions): Child[] {
   const t = vm.transport;
   return [
     fixtureBanner(vm),
+    versionWarning(vm),
     h(
       "section",
       { class: "grid g-2" },
