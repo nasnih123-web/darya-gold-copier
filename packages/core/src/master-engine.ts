@@ -110,20 +110,12 @@ export class MasterEngine {
     this.st.prev = eff;
     if (!prev || !this.st.sessionId) return out;
 
-    // Master-side close confirmations run even after a stop (they only update the report).
-    if (eff.history) {
-      this.st.pendingCloses = this.st.pendingCloses.filter((pc) => {
-        const r = confirmClose(pc.position, pc.historyBefore, eff.history);
-        if (r.status === "CONFIRMED") out.events.push({ type: "MASTER_CLOSE_CONFIRMED", correlationId: pc.correlationId, closed: r.closed });
-        else if (r.status === "AMBIGUOUS") out.events.push({ type: "MASTER_CLOSE_AMBIGUOUS", correlationId: pc.correlationId });
-        else if (r.status === "HISTORY_UNREADABLE" && pc.historyBefore === null) {
-          pc.historyBefore = eff.history; // first readable history after the close: a later new row can still confirm it
-          return true;
-        } else return true;
-        return false;
-      });
-    }
-    if (!this.st.active) return out;
+    if (this.st.active) this.applyChanges(prev, eff, historyBefore, tDetect, out);
+    this.confirmCloses(eff, out);
+    return out;
+  }
+
+  private applyChanges(prev: MasterSnapshot, eff: MasterSnapshot, historyBefore: ClosedTrade[] | null, tDetect: number, out: EngineOutput): void {
 
     const halt = (code: HaltCode) => {
       if (!out.halt) {
@@ -132,7 +124,7 @@ export class MasterEngine {
       }
     };
     const baseline = new Set(this.st.baselineKeys);
-    const sessionId = this.st.sessionId;
+    const sessionId = this.st.sessionId!;
     const market = this.st.market ?? "DEMO";
 
     for (const c of detectChanges(prev, eff)) {
@@ -211,6 +203,24 @@ export class MasterEngine {
       // Commands produced in the same batch as the halt are dropped: never act on a partially understood change.
       out.commands = [];
     }
-    return out;
+  }
+
+  /**
+   * Master-side close confirmation from «تاریخچه» (runs after the changes of the same snapshot, so a row that
+   * leaves «معاملات باز» and enters «تاریخچه» in one render is confirmed at once; also runs after a stop).
+   */
+  private confirmCloses(eff: MasterSnapshot, out: EngineOutput): void {
+    if (eff.history) {
+      this.st.pendingCloses = this.st.pendingCloses.filter((pc) => {
+        const r = confirmClose(pc.position, pc.historyBefore, eff.history);
+        if (r.status === "CONFIRMED") out.events.push({ type: "MASTER_CLOSE_CONFIRMED", correlationId: pc.correlationId, closed: r.closed });
+        else if (r.status === "AMBIGUOUS") out.events.push({ type: "MASTER_CLOSE_AMBIGUOUS", correlationId: pc.correlationId });
+        else if (r.status === "HISTORY_UNREADABLE" && pc.historyBefore === null) {
+          pc.historyBefore = eff.history; // first readable history after the close: a later new row can still confirm it
+          return true;
+        } else return true;
+        return false;
+      });
+    }
   }
 }

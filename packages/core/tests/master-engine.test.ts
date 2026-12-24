@@ -68,6 +68,14 @@ describe("MasterEngine — market open / close", () => {
     expect(conf.events).toContainEqual(expect.objectContaining({ type: "MASTER_CLOSE_CONFIRMED", correlationId: open.correlationId }));
     expect(e.st.pendingCloses).toHaveLength(0);
   });
+  it("row leaves «معاملات باز» and enters «تاریخچه» in the same render ⇒ confirmed at once", () => {
+    const e = armed([], []);
+    const p = pos({ time: "14:03:30" });
+    const open = e.onSnapshot(snap([p], [], []), 1).commands[0]!;
+    const out = e.onSnapshot(snap([], [], [closed(p)]), 2);
+    expect(out.commands[0]).toMatchObject({ action: "CLOSE", correlationId: open.correlationId });
+    expect(out.events).toContainEqual(expect.objectContaining({ type: "MASTER_CLOSE_CONFIRMED", correlationId: open.correlationId }));
+  });
   it("history hidden at close time (other tab) ⇒ confirmed once history becomes readable with a new row", () => {
     const e = armed([], null);
     const p = pos({ time: "14:04:00" });
