@@ -78,6 +78,8 @@ export interface HbBody {
   at: number;
   account: AccountStatus;
   copier: { state: CopierState; sessionId: string | null; halted: boolean; haltReason: string | null };
+  /** Fingerprint of the pairing key as reported by this side's host (both sides must show the same). */
+  pairing: string | null;
 }
 export type StatusBody = Omit<HbBody, "kind"> & { kind: "status" };
 
