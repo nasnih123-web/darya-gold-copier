@@ -1,0 +1,29 @@
+{
+  "name": "darya-gold-copier",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "DaryaGold Smart Copier — one-way trade copier between two DaryaGold accounts (Chrome master → Firefox slave). Phase 1–3 scaffold: observation only, no clicking.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "workspaces": ["packages/core", "host"],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "build": "node scripts/build-extensions.mjs",
+    "validate": "node scripts/validate.mjs",
+    "ci": "npm run typecheck && npm run lint && npm run test && npm run build && npm run validate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.24.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
+    "typescript": "5.6",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "2.1"
+  }
+}
