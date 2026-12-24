@@ -167,5 +167,5 @@ jobs:
           node scripts/package.mjs release
       - uses: actions/upload-artifact@v4
         with:
-          name: darya-gold-copier-release-0.4.0-${{ github.sha }}
+          name: darya-gold-copier-release-0.4.1-${{ github.sha }}
           path: release/

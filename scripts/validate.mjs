@@ -17,7 +17,7 @@ for (const dir of ["chrome-master", "firefox-slave"]) {
   const m = JSON.parse(readFileSync(join(base, "manifest.json"), "utf8"));
   if (m.manifest_version !== 3) fail(`${dir}: not MV3`);
   if (!m.name.startsWith("DaryaGold Smart Copier")) fail(`${dir}: name`);
-  if (m.version !== "0.4.0") fail(`${dir}: version ${m.version}`);
+  if (m.version !== "0.4.1") fail(`${dir}: version ${m.version}`);
   if (JSON.stringify(m.permissions) !== JSON.stringify(PERMS)) fail(`${dir}: permissions must be exactly ${PERMS}`);
   if (JSON.stringify(m.host_permissions) !== JSON.stringify(ALLOWED_HOSTS)) fail(`${dir}: host_permissions`);
   if (JSON.stringify(m.optional_host_permissions) !== JSON.stringify(OPTIONAL_HOSTS)) fail(`${dir}: optional_host_permissions`);
@@ -54,4 +54,10 @@ if (!ps.includes(`$ChromeId = '${CHROME_ID}'`)) fail("install.ps1: Chrome id dif
 if (!ps.includes("$GeckoId  = 'darya-gold-copier@local'")) fail("install.ps1: gecko id");
 if (!ps.includes("$HostName = 'ir.dgsc.copier_host'")) fail("install.ps1: host name");
 if (!/allowed_origins = @\("chrome-extension:\/\/\$ChromeId\/"\)/.test(ps)) fail("install.ps1: allowed_origins");
+// The Go host must report the same version and know the same Chrome id (used by --diag).
+const goMain = readFileSync("host-go/cmd/dgsc-host/main.go", "utf8");
+const pkgV = JSON.parse(readFileSync("package.json", "utf8")).version;
+if (!goMain.includes(`Version  = "${pkgV}"`)) fail(`dgsc-host Version differs from package.json ${pkgV}`);
+if (!goMain.includes(`ChromeID = "${CHROME_ID}"`)) fail("dgsc-host ChromeID differs from constants");
+if (!readFileSync("host-go/installer/diag.cmd", "utf8").includes("--diag")) fail("diag.cmd must run dgsc-host --diag");
 if (!process.exitCode) console.log("validate: OK");
