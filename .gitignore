@@ -6,3 +6,6 @@ dist/
 coverage/
 test-results/
 .DS_Store
+release/
+host-go/dist/
+playwright-report/
