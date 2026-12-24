@@ -1,7 +1,11 @@
 """Process-level smoke test of the real dgsc-host binary (linux build in CI): two instances started the way
 Chrome and Firefox start them, linked over the local socket with the pairing key; one-way rule; peer down.
-Usage: DGSC_KEY_FILE=<key> python3 smoke.py <path-to-dgsc-host> <socket path>"""
-import subprocess, struct, json, os, sys, time
+Usage: DGSC_KEY_FILE=<key> python3 smoke.py <path-to-dgsc-host> <socket path | Windows pipe name>
+Runs unchanged on Windows (CI-Windows): there the endpoint is the real named pipe \\.\pipe\<name>."""
+import subprocess, struct, json, os, sys, time, threading
+def _timeout():
+    print("SMOKE FAILED: no link / no answer within 20 s"); sys.stdout.flush(); os._exit(3)
+watchdog = threading.Timer(20, _timeout); watchdog.daemon = True; watchdog.start()
 EXE, SOCK = sys.argv[1], sys.argv[2]
 env=dict(os.environ, DGSC_PIPE=SOCK)
 def start(args):
@@ -23,4 +27,5 @@ send(S,{"type":"send","ref":4,"body":{"kind":"ack","status":"CONFIRMED"}}); asse
 M.stdin.close(); M.wait(3); r=recv(S); assert r=={"type":"peer","status":"down"}, r
 S.stdin.close(); S.wait(3)
 assert M.returncode==0 and S.returncode==0
+watchdog.cancel()
 print("SMOKE OK")

@@ -51,6 +51,36 @@ jobs:
             go-test.txt
             go-smoke.txt
 
+  host-go-windows:
+    # CI-Windows (GitHub windows-latest runner) — real named pipe via go-winio; not the owner's PC.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: host-go
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.4"
+          cache-dependency-path: host-go/go.sum
+      - name: go test on Windows (bridge tests over real \\.\pipe\ named pipes)
+        run: go test -count=1 -v -timeout 300s ./... 2>&1 | tee ../go-test-windows.txt; test "${PIPESTATUS[0]}" -eq 0
+      - name: Build dgsc-host.exe
+        run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/dgsc-host.exe ./cmd/dgsc-host
+      - name: Process smoke on Windows (two dgsc-host.exe, Chrome-style and Firefox-style args, real named pipe)
+        run: |
+          ./dist/dgsc-host.exe --gen-key "$RUNNER_TEMP/dgsc.key"
+          DGSC_KEY_FILE="$RUNNER_TEMP/dgsc.key" python scripts/smoke.py ./dist/dgsc-host.exe "dgsc-smoke-$GITHUB_RUN_ID" 2>&1 | tee ../go-smoke-windows.txt; test "${PIPESTATUS[0]}" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dgsc-host-windows-ci-${{ github.sha }}
+          path: |
+            go-test-windows.txt
+            go-smoke-windows.txt
+
   build-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 25

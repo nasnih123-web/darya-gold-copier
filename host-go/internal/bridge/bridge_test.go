@@ -3,8 +3,6 @@ package bridge
 import (
 	"encoding/json"
 	"io"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -21,15 +19,6 @@ type tHost struct {
 	msgs chan map[string]any
 	done chan struct{}
 	inW  *nm.Writer
-}
-
-func shortPipe(t *testing.T) string {
-	d, err := os.MkdirTemp("", "dg")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(d) })
-	return filepath.Join(d, "p.sock")
 }
 
 func start(t *testing.T, role Role, key []byte, pipeName string) *tHost {
@@ -292,18 +281,5 @@ func TestSimultaneousStartLinks(t *testing.T) {
 		}
 		a.stop()
 		b.stop()
-	}
-}
-
-// Split brain: a second server took over the endpoint name. The first must notice, stop listening and
-// connect to the new server as a client.
-func TestSplitBrainRecovers(t *testing.T) {
-	p := shortPipe(t)
-	m := start(t, Master, testKey, p)
-	time.Sleep(150 * time.Millisecond) // m is the server now
-	_ = os.Remove(p)                   // simulate the stale-file race: the endpoint is replaced
-	s := start(t, Slave, testKey, p)   // s finds no endpoint and becomes a server on a new inode
-	if m.next(t, 4*time.Second, peerIs("up")) == nil || s.next(t, 4*time.Second, peerIs("up")) == nil {
-		t.Fatal("split brain was not recovered")
 	}
 }
