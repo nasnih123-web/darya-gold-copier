@@ -277,3 +277,33 @@ func TestPipeReplayStaleBadMacAndDirection(t *testing.T) {
 		t.Fatal("valid frame after rejects not delivered")
 	}
 }
+
+// Both browsers starting at the same instant must still link (regression: a refused probe between another
+// instance's bind() and listen() once made both instances servers on different socket inodes).
+func TestSimultaneousStartLinks(t *testing.T) {
+	for i := 0; i < 15; i++ {
+		p := shortPipe(t)
+		ch := make(chan *tHost, 2)
+		go func() { ch <- start(t, Master, testKey, p) }()
+		go func() { ch <- start(t, Slave, testKey, p) }()
+		a, b := <-ch, <-ch
+		if a.next(t, 3*time.Second, peerIs("up")) == nil || b.next(t, 3*time.Second, peerIs("up")) == nil {
+			t.Fatalf("iteration %d: simultaneous start did not link", i)
+		}
+		a.stop()
+		b.stop()
+	}
+}
+
+// Split brain: a second server took over the endpoint name. The first must notice, stop listening and
+// connect to the new server as a client.
+func TestSplitBrainRecovers(t *testing.T) {
+	p := shortPipe(t)
+	m := start(t, Master, testKey, p)
+	time.Sleep(150 * time.Millisecond) // m is the server now
+	_ = os.Remove(p)                   // simulate the stale-file race: the endpoint is replaced
+	s := start(t, Slave, testKey, p)   // s finds no endpoint and becomes a server on a new inode
+	if m.next(t, 4*time.Second, peerIs("up")) == nil || s.next(t, 4*time.Second, peerIs("up")) == nil {
+		t.Fatal("split brain was not recovered")
+	}
+}

@@ -28,9 +28,14 @@ func Listen(name string) (net.Listener, error) {
 	p := path(name)
 	l, err := net.Listen("unix", p)
 	if err != nil && errors.Is(err, syscall.EADDRINUSE) {
-		if c, derr := net.DialTimeout("unix", p, 200*time.Millisecond); derr == nil {
-			c.Close()
-			return nil, err // a live server owns it
+		// Probe several times: another instance may be between bind() and listen() (a single refused
+		// connect there once made both instances servers on different inodes — found by CI).
+		for i := 0; i < 5; i++ {
+			if c, derr := net.DialTimeout("unix", p, 200*time.Millisecond); derr == nil {
+				c.Close()
+				return nil, err // a live server owns it
+			}
+			time.Sleep(40 * time.Millisecond)
 		}
 		_ = os.Remove(p)
 		l, err = net.Listen("unix", p)
@@ -42,7 +47,42 @@ func Listen(name string) (net.Listener, error) {
 		l.Close()
 		return nil, err
 	}
-	return l, nil
+	st, err := os.Stat(p)
+	if err != nil {
+		l.Close()
+		return nil, err
+	}
+	// Go unlinks the socket path on Close by default; that would delete another instance's endpoint after a
+	// takeover. We unlink only while the path is still ours (see Close).
+	if ul, ok := l.(*net.UnixListener); ok {
+		ul.SetUnlinkOnClose(false)
+	}
+	return &ownedListener{Listener: l, path: p, info: st}, nil
+}
+
+func (o *ownedListener) Close() error {
+	if StillOwned(o) {
+		_ = os.Remove(o.path)
+	}
+	return o.Listener.Close()
+}
+
+// ownedListener remembers which socket file it created, so a server whose file was replaced by another
+// instance (split brain) can notice and step back to dialing.
+type ownedListener struct {
+	net.Listener
+	path string
+	info os.FileInfo
+}
+
+// StillOwned reports whether the endpoint name still refers to this listener.
+func StillOwned(l net.Listener) bool {
+	ol, ok := l.(*ownedListener)
+	if !ok {
+		return true
+	}
+	st, err := os.Stat(ol.path)
+	return err == nil && os.SameFile(st, ol.info)
 }
 
 // Dial connects to an existing server.

@@ -36,3 +36,6 @@ func Listen(name string) (net.Listener, error) {
 func Dial(name string, timeout time.Duration) (net.Conn, error) {
 	return winio.DialPipe(path(name), &timeout)
 }
+
+// StillOwned: a Windows pipe name cannot be taken over while this server holds its first instance.
+func StillOwned(net.Listener) bool { return true }

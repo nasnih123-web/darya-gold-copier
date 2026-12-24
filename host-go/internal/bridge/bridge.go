@@ -288,6 +288,26 @@ func (h *Host) linkLoop() {
 		h.lis = l
 		h.mu.Unlock()
 		h.cfg.Logf("pipe server listening (%s)", h.cfg.Role)
+		stopWatch := make(chan struct{})
+		go func() {
+			// Split-brain guard: if another instance replaced our endpoint, close and go back to dialing.
+			t := time.NewTicker(500 * time.Millisecond)
+			defer t.Stop()
+			for {
+				select {
+				case <-stopWatch:
+					return
+				case <-h.closed:
+					return
+				case <-t.C:
+					if !pipe.StillOwned(l) {
+						h.cfg.Logf("pipe endpoint taken over; reconnecting as client")
+						l.Close()
+						return
+					}
+				}
+			}
+		}()
 		for {
 			conn, err := l.Accept()
 			if err != nil {
@@ -295,6 +315,7 @@ func (h *Host) linkLoop() {
 			}
 			go h.servePeer(conn)
 		}
+		close(stopWatch)
 		h.mu.Lock()
 		h.lis = nil
 		h.mu.Unlock()
