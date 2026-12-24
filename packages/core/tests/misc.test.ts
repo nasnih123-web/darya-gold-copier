@@ -53,11 +53,20 @@ describe("state machine", () => {
 });
 
 describe("real-market lock", () => {
-  it("stays locked in this build even with every condition met", () => {
-    const r = evaluateRealLock({ step7Phrase: CONFIRM_PHRASE_FA, rulesAccepted: true, simulationCyclesOk: 5, realHostPermissionGranted: true });
-    expect(r).toEqual({ locked: true, reasons: ["NOT_IMPLEMENTED_IN_THIS_BUILD"] });
+  it("opens only when every condition holds", () => {
+    expect(evaluateRealLock({ step7Phrase: CONFIRM_PHRASE_FA, rulesDeclared: true, simulationCyclesOk: 3, realHostPermissionGranted: true })).toEqual({ locked: false, reasons: [] });
+  });
+  it("ZWNJ / spacing of the typed phrase does not matter, other words do", () => {
+    const base = { rulesDeclared: true, simulationCyclesOk: 3, realHostPermissionGranted: true };
+    expect(evaluateRealLock({ ...base, step7Phrase: "  فعالسازی   کپی واقعی " }).locked).toBe(false);
+    expect(evaluateRealLock({ ...base, step7Phrase: "فعال‌سازی کپی" }).reasons).toEqual(["STEP7_NOT_CONFIRMED"]);
   });
   it("lists every missing condition", () => {
-    expect(evaluateRealLock({ step7Phrase: "", rulesAccepted: false, simulationCyclesOk: 0, realHostPermissionGranted: false }).reasons).toHaveLength(5);
+    expect(evaluateRealLock({ step7Phrase: "", rulesDeclared: false, simulationCyclesOk: 2, realHostPermissionGranted: false }).reasons).toEqual([
+      "STEP7_NOT_CONFIRMED",
+      "RULES_NOT_DECLARED",
+      "SIMULATION_INCOMPLETE",
+      "NO_REAL_PERMISSION",
+    ]);
   });
 });
