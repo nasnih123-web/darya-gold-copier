@@ -1,0 +1,26 @@
+"""Process-level smoke test of the real dgsc-host binary (linux build in CI): two instances started the way
+Chrome and Firefox start them, linked over the local socket with the pairing key; one-way rule; peer down.
+Usage: DGSC_KEY_FILE=<key> python3 smoke.py <path-to-dgsc-host> <socket path>"""
+import subprocess, struct, json, os, sys, time
+EXE, SOCK = sys.argv[1], sys.argv[2]
+env=dict(os.environ, DGSC_PIPE=SOCK)
+def start(args):
+    return subprocess.Popen([EXE]+args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+def send(p,m):
+    b=json.dumps(m).encode(); p.stdin.write(struct.pack("<I",len(b))+b); p.stdin.flush()
+def recv(p):
+    n=struct.unpack("<I",p.stdout.read(4))[0]; return json.loads(p.stdout.read(n))
+M=start(["chrome-extension://biimiiinclpppkfchbngoddhflnbndib/","--parent-window=0"])
+S=start(["/x/ir.dgsc.copier_host.firefox.json","darya-gold-copier@local"])
+a, b = recv(M), recv(S)
+assert a["type"] == "peer" and a["status"] == "up" and b["status"] == "up", (a, b)
+send(M,{"type":"hello","ref":1}); h=recv(M); assert h["role"]=="MASTER" and h["peer"]=="up" and len(h["pairing"])==9, h
+t0=time.time(); send(M,{"type":"send","ref":2,"body":{"kind":"cmd","action":"OPEN_MARKET","fa":"خرید"}})
+assert recv(M)["type"]=="sent"; d=recv(S); assert d["type"]=="deliver" and d["body"]["fa"]=="خرید", d
+print("one-way relay through two host processes: %.2f ms" % ((time.time()-t0)*1000))
+send(S,{"type":"send","ref":3,"body":{"kind":"cmd"}}); r=recv(S); assert r["error"]=="DIRECTION", r
+send(S,{"type":"send","ref":4,"body":{"kind":"ack","status":"CONFIRMED"}}); assert recv(S)["type"]=="sent"; assert recv(M)["body"]["status"]=="CONFIRMED"
+M.stdin.close(); M.wait(3); r=recv(S); assert r=={"type":"peer","status":"down"}, r
+S.stdin.close(); S.wait(3)
+assert M.returncode==0 and S.returncode==0
+print("SMOKE OK")

@@ -39,12 +39,17 @@ jobs:
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/dgsc-host.exe ./cmd/dgsc-host
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/dgsc-host-linux-amd64 ./cmd/dgsc-host
           sha256sum dist/*
+      - name: Process smoke test of the real binary (linux build; two instances, socket, pairing key)
+        run: |
+          ./dist/dgsc-host-linux-amd64 --gen-key /tmp/dgsc.key
+          DGSC_KEY_FILE=/tmp/dgsc.key python3 scripts/smoke.py ./dist/dgsc-host-linux-amd64 /tmp/dgsc-smoke.sock | tee ../go-smoke.txt
       - uses: actions/upload-artifact@v4
         with:
           name: dgsc-host-${{ github.sha }}
           path: |
             host-go/dist/
             go-test.txt
+            go-smoke.txt
 
   build-test:
     runs-on: ubuntu-24.04
