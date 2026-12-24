@@ -27,7 +27,7 @@ export const ALLOWED: Record<Role, string[]> = { MASTER: ["cmd", "ctl", "hb"], S
 export class FixtureTransport implements Transport {
   private deliverCbs: Array<(b: unknown, m: DeliverMeta) => void> = [];
   private statusCbs: Array<(s: TransportStatus) => void> = [];
-  private st: TransportStatus = { host: "connected", peer: "up", pairing: "FIXT-URE0", error: null, hostVersion: "FIXTURE", rttMs: 0, label: "FIXTURE" };
+  private st: TransportStatus = { host: "connected", peer: "up", link: null, pairing: "FIXT-URE0", error: null, hostVersion: "FIXTURE", rttMs: 0, label: "FIXTURE" };
   sent: WireBody[] = [];
   constructor(
     private readonly role: Role,

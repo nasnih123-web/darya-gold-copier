@@ -40,7 +40,7 @@ export function fixtureViewModel(role: Role): ViewModel {
     version: VERSION,
     fixture: true,
     copier: { state: "ACTIVE", sessionId: "fixture", market: "DEMO", startedAt: now - 3_600_000, halted: false, haltReason: null },
-    transport: { host: "connected", peer: "up", pairing: "3f9a-1c0d", error: null, hostVersion: "FIXTURE", rttMs: 1, label: "FIXTURE" },
+    transport: { host: "connected", peer: "up", link: null, pairing: "3f9a-1c0d", error: null, hostVersion: "FIXTURE", rttMs: 1, label: "FIXTURE" },
     self: account(role),
     peer: { body: { kind: "hb", role: role === "MASTER" ? "SLAVE" : "MASTER", at: now, account: account(role === "MASTER" ? "SLAVE" : "MASTER"), copier: { state: "ACTIVE", sessionId: "fixture", halted: false, haltReason: null }, pairing: "3f9a-1c0d" }, receivedAt: now, fresh: true },
     canStart: { ok: false, reasons: ["کپی همین حالا فعال است"] },

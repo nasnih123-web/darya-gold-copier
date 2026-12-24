@@ -41,7 +41,7 @@ function wrapPort(p: chrome.runtime.Port): PortLike<PageToBg, BgToPage> {
  */
 export function startExtensionBackground(role: Role): void {
   let changedTimer: ReturnType<typeof setTimeout> | null = null;
-  const ready: Promise<MasterRuntime | SlaveRuntime> = (async () => {
+  const init = async (): Promise<MasterRuntime | SlaveRuntime> => {
     const env: BgEnv = {
       role,
       fixture: false,
@@ -74,7 +74,21 @@ export function startExtensionBackground(role: Role): void {
     const rt = role === "MASTER" ? new MasterRuntime(env) : new SlaveRuntime(env);
     await rt.init();
     return rt;
-  })();
+  };
+  // A failed start (e.g. IndexedDB unavailable for a moment in Firefox) used to leave a rejected promise
+  // forever, so the options page kept showing «پس‌زمینه… پاسخ نداده». Now the next request retries, and
+  // the UI receives the real error text.
+  let readyP: Promise<MasterRuntime | SlaveRuntime> | null = null;
+  const ready = (): Promise<MasterRuntime | SlaveRuntime> => {
+    if (!readyP) {
+      readyP = init().catch((e: unknown) => {
+        readyP = null;
+        throw new Error(`BG_INIT: ${e instanceof Error ? e.message : String(e)}`);
+      });
+    }
+    return readyP;
+  };
+  void ready().catch(() => undefined);
 
   chrome.runtime.onInstalled.addListener((d) => {
     if (d.reason === "install") void chrome.tabs.create({ url: chrome.runtime.getURL("options.html#onboarding") });
@@ -86,21 +100,21 @@ export function startExtensionBackground(role: Role): void {
     const early: PageToBg[] = [];
     const buffer = (m: PageToBg) => void early.push(m);
     p.onMessage.addListener(buffer);
-    void ready.then((rt) => {
+    void ready().then((rt) => {
       p.onMessage.removeListener(buffer);
       rt.attachPage(port);
       for (const m of early) void rt.onPageMessage(m);
-    });
+    }, () => undefined);
   });
   chrome.runtime.onMessage.addListener((msg: UiRequest, sender, sendResponse) => {
     if (!msg || msg.type !== "dgsc.ui" || sender.id !== chrome.runtime.id || sender.tab) return;
-    void ready.then((rt) => handleUi(rt, msg)).then(sendResponse, (e: unknown) => sendResponse({ error: String(e) }));
+    void ready().then((rt) => handleUi(rt, msg)).then(sendResponse, (e: unknown) => sendResponse({ error: e instanceof Error ? e.message : String(e) }));
     return true;
   });
   chrome.commands?.onCommand.addListener((c) => {
-    if (c === "emergency-stop") void ready.then((rt) => rt.emergency());
+    if (c === "emergency-stop") void ready().then((rt) => rt.emergency(), () => undefined);
   });
-  const permChanged = () => void ready.then(async (rt) => rt.setRealPermission(await rt.env.realPermission()));
+  const permChanged = () => void ready().then(async (rt) => rt.setRealPermission(await rt.env.realPermission()), () => undefined);
   chrome.permissions.onAdded?.addListener(permChanged);
   chrome.permissions.onRemoved?.addListener(permChanged);
 }
