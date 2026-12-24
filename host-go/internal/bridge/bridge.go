@@ -17,6 +17,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"sync"
@@ -72,6 +73,21 @@ type Host struct {
 	lis    net.Listener
 	closed chan struct{}
 	once   sync.Once
+	link   LinkInfo
+}
+
+// LinkInfo is the pipe link as this instance sees it; it is returned by every hello/ping/status reply
+// and pushed as {"type":"link"} when it changes, so the extension can show why the other browser is
+// not connected (last dial/listen/handshake error with its Windows error code).
+type LinkInfo struct {
+	State       string `json:"state"` // NO_KEY | SEARCHING | LISTENING | HANDSHAKE | UP
+	Pipe        string `json:"pipe"`
+	Mode        string `json:"mode,omitempty"` // server | client
+	LastError   string `json:"lastError,omitempty"`
+	LastErrorAt int64  `json:"lastErrorAt,omitempty"`
+	Since       int64  `json:"since"`
+	Attempts    int    `json:"attempts"`
+	PeerPairing string `json:"peerPairing,omitempty"`
 }
 
 func New(cfg Config, stdout io.Writer) *Host {
@@ -93,7 +109,55 @@ func New(cfg Config, stdout io.Writer) *Host {
 	if cfg.PipeName == "" {
 		cfg.PipeName = pipe.DefaultName()
 	}
-	return &Host{cfg: cfg, out: nm.NewWriter(stdout), sid: auth.NewNonce(), closed: make(chan struct{})}
+	h := &Host{cfg: cfg, out: nm.NewWriter(stdout), sid: auth.NewNonce(), closed: make(chan struct{})}
+	h.link = LinkInfo{State: "SEARCHING", Pipe: pipe.Path(cfg.PipeName), Since: h.nowMs()}
+	if cfg.Key == nil {
+		h.link.State = "NO_KEY"
+		h.link.LastError = cfg.KeyError
+	}
+	return h
+}
+
+// Link returns a copy of the current link info.
+func (h *Host) Link() LinkInfo {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.link
+}
+
+// setLink updates the link info; it logs and pushes {"type":"link"} only when state or error changes,
+// so the retry loop does not flood the log or the browser.
+func (h *Host) setLink(state, mode, errText string) {
+	h.mu.Lock()
+	prev := h.link
+	if state != "" && state != h.link.State {
+		h.link.State = state
+		h.link.Since = h.nowMs()
+	}
+	if mode != "" {
+		h.link.Mode = mode
+	}
+	if errText != "" {
+		h.link.LastError = errText
+		h.link.LastErrorAt = h.nowMs()
+	}
+	cur := h.link
+	h.mu.Unlock()
+	if cur.State == prev.State && cur.LastError == prev.LastError && cur.Mode == prev.Mode {
+		return
+	}
+	if errText != "" && errText != prev.LastError {
+		h.cfg.Logf("link %s (%s): %s", cur.State, cur.Mode, errText)
+	} else {
+		h.cfg.Logf("link %s (%s)", cur.State, cur.Mode)
+	}
+	h.emit(map[string]any{"type": "link", "link": cur})
+}
+
+func (h *Host) countAttempt() {
+	h.mu.Lock()
+	h.link.Attempts++
+	h.mu.Unlock()
 }
 
 func (h *Host) nowMs() int64 { return h.cfg.Now().UnixMilli() }
@@ -157,8 +221,9 @@ func (h *Host) emit(v any) {
 func (h *Host) status(typ string, t *float64) map[string]any {
 	h.mu.Lock()
 	up := h.peer != nil
+	link := h.link
 	h.mu.Unlock()
-	m := map[string]any{"type": typ, "hostTime": h.nowMs(), "version": h.cfg.Version, "role": h.cfg.Role, "peer": "down"}
+	m := map[string]any{"type": typ, "hostTime": h.nowMs(), "version": h.cfg.Version, "role": h.cfg.Role, "peer": "down", "link": link}
 	if t != nil {
 		m["t"] = *t
 	}
@@ -196,11 +261,10 @@ func (h *Host) handleBrowser(raw []byte) {
 		h.emit(v)
 	}
 	switch m.Type {
-	case "hello", "ping":
-		typ := "pong"
-		if m.Type == "hello" {
-			typ = "hello"
-		}
+	case "hello", "ping", "status":
+		// "status" lets the extension re-query the current peer/link state at any time, so a "peer up"
+		// push that arrived before its listener existed (or was lost) can never leave the UI stale.
+		typ := map[string]string{"hello": "hello", "ping": "pong", "status": "status"}[m.Type]
 		reply(h.status(typ, m.T))
 	case "send":
 		kind, ok := bodyKind(m.Body)
@@ -258,6 +322,7 @@ type pipeFrame struct {
 	Sid   string          `json:"sid,omitempty"`
 	Nonce string          `json:"nonce,omitempty"`
 	Proof string          `json:"proof,omitempty"`
+	Fp    string          `json:"fp,omitempty"` // pairing-key fingerprint (as shown in both UIs), for diagnosis only
 	Seq   uint64          `json:"seq,omitempty"`
 	Ts    int64           `json:"ts,omitempty"`
 	Body  json.RawMessage `json:"body,omitempty"`
@@ -265,13 +330,21 @@ type pipeFrame struct {
 }
 
 func (h *Host) linkLoop() {
+	h.cfg.Logf("link: pipe %s", pipe.Path(h.cfg.PipeName))
 	for !h.isClosed() {
-		if conn, err := pipe.Dial(h.cfg.PipeName, 300*time.Millisecond); err == nil {
+		h.countAttempt()
+		conn, derr := pipe.Dial(h.cfg.PipeName, 300*time.Millisecond)
+		if derr == nil {
+			h.setLink("HANDSHAKE", "client", "")
 			h.servePeer(conn) // blocks until the link drops
+			if !h.isClosed() {
+				h.setLink("SEARCHING", "", "")
+			}
 			continue
 		}
 		l, err := pipe.Listen(h.cfg.PipeName)
 		if err != nil {
+			h.setLink("SEARCHING", "", "dial: "+pipe.ErrDetail(derr)+"; listen: "+pipe.ErrDetail(err))
 			select {
 			case <-h.closed:
 				return
@@ -287,7 +360,7 @@ func (h *Host) linkLoop() {
 		}
 		h.lis = l
 		h.mu.Unlock()
-		h.cfg.Logf("pipe server listening (%s)", h.cfg.Role)
+		h.setLink("LISTENING", "server", "")
 		stopWatch := make(chan struct{})
 		go func() {
 			// Split-brain guard: if another instance replaced our endpoint, close and go back to dialing.
@@ -311,6 +384,9 @@ func (h *Host) linkLoop() {
 		for {
 			conn, err := l.Accept()
 			if err != nil {
+				if !h.isClosed() {
+					h.setLink("SEARCHING", "", "accept: "+pipe.ErrDetail(err))
+				}
 				break
 			}
 			go h.servePeer(conn)
@@ -322,33 +398,68 @@ func (h *Host) linkLoop() {
 	}
 }
 
-var errHandshake = errors.New("handshake failed")
+// HandshakeError names why a handshake failed; the text reaches the log and the extension UI.
+type HandshakeError struct{ Reason string }
+
+func (e *HandshakeError) Error() string { return "handshake: " + e.Reason }
+
+func hsErr(format string, a ...any) error { return &HandshakeError{Reason: fmt.Sprintf(format, a...)} }
+
+// exchange writes out and reads one frame concurrently. Both sides of the handshake send before they
+// read; doing the write in its own goroutine keeps that deadlock-free even on a pipe whose write blocks
+// until the peer reads (a Windows named pipe with a small or zero buffer quota).
+func exchange(conn net.Conn, w *nm.Writer, out pipeFrame) (pipeFrame, error) {
+	werr := make(chan error, 1)
+	go func() { werr <- w.Write(out) }()
+	var in pipeFrame
+	raw, rerr := nm.ReadFrame(conn)
+	if rerr != nil {
+		conn.Close() // unblocks a pending write
+		<-werr
+		return in, hsErr("read %s: %s", out.T, pipe.ErrDetail(rerr))
+	}
+	if err := <-werr; err != nil {
+		return in, hsErr("write %s: %s", out.T, pipe.ErrDetail(err))
+	}
+	if json.Unmarshal(raw, &in) != nil {
+		return in, hsErr("malformed %s frame", out.T)
+	}
+	return in, nil
+}
 
 func (h *Host) handshake(conn net.Conn) (*peer, error) {
 	_ = conn.SetDeadline(h.cfg.Now().Add(h.cfg.HandshakeTimeout))
 	w := nm.NewWriter(conn)
 	nonce := auth.NewNonce()
-	if err := w.Write(pipeFrame{T: "hello", V: 1, Role: h.cfg.Role, Sid: h.sid, Nonce: nonce}); err != nil {
+	fp := auth.Fingerprint(h.cfg.Key)
+	hello, err := exchange(conn, w, pipeFrame{T: "hello", V: 1, Role: h.cfg.Role, Sid: h.sid, Nonce: nonce, Fp: fp})
+	if err != nil {
 		return nil, err
 	}
-	var hello pipeFrame
-	raw, err := nm.ReadFrame(conn)
-	if err != nil || json.Unmarshal(raw, &hello) != nil {
-		return nil, errHandshake
+	switch {
+	case hello.T != "hello" || hello.V != 1:
+		return nil, hsErr("unexpected first frame %q v%d (other host has another version?)", hello.T, hello.V)
+	case !hello.Role.Valid():
+		return nil, hsErr("peer role %q invalid", hello.Role)
+	case hello.Role == h.cfg.Role:
+		return nil, hsErr("SAME_ROLE: both instances are %s (two Chrome or two Firefox windows/profiles?)", h.cfg.Role)
+	case len(hello.Sid) != 32 || len(hello.Nonce) != 32 || hello.Sid == h.sid:
+		return nil, hsErr("bad session/nonce from peer")
 	}
-	if hello.T != "hello" || hello.V != 1 || !hello.Role.Valid() || hello.Role == h.cfg.Role || len(hello.Sid) != 32 || len(hello.Nonce) != 32 || hello.Sid == h.sid {
-		return nil, errHandshake
+	if hello.Fp != "" {
+		h.mu.Lock()
+		h.link.PeerPairing = hello.Fp
+		h.mu.Unlock()
 	}
-	if err := w.Write(pipeFrame{T: "auth", Proof: auth.HandshakeProof(h.cfg.Key, string(h.cfg.Role), h.sid, hello.Nonce, hello.Sid)}); err != nil {
+	a, err := exchange(conn, w, pipeFrame{T: "auth", Proof: auth.HandshakeProof(h.cfg.Key, string(h.cfg.Role), h.sid, hello.Nonce, hello.Sid)})
+	if err != nil {
 		return nil, err
 	}
-	var a pipeFrame
-	raw, err = nm.ReadFrame(conn)
-	if err != nil || json.Unmarshal(raw, &a) != nil || a.T != "auth" {
-		return nil, errHandshake
-	}
-	if !auth.CheckHandshakeProof(h.cfg.Key, a.Proof, string(hello.Role), hello.Sid, nonce, h.sid) {
-		return nil, errHandshake
+	if a.T != "auth" || !auth.CheckHandshakeProof(h.cfg.Key, a.Proof, string(hello.Role), hello.Sid, nonce, h.sid) {
+		if hello.Fp != "" && hello.Fp != fp {
+			return nil, hsErr("PAIRING_MISMATCH: this side %s, other side %s (run install.cmd once; both browsers must use the same dgsc-host)", fp, hello.Fp)
+		}
+		return nil, hsErr("BAD_PROOF: pairing keys differ")
 	}
 	_ = conn.SetDeadline(time.Time{})
 	return &peer{conn: conn, w: w, role: hello.Role, replay: auth.Replay{Sid: hello.Sid, Window: h.cfg.Window}}, nil
@@ -357,8 +468,10 @@ func (h *Host) handshake(conn net.Conn) (*peer, error) {
 func (h *Host) servePeer(conn net.Conn) {
 	p, err := h.handshake(conn)
 	if err != nil {
-		h.cfg.Logf("peer handshake rejected: %v", err)
 		conn.Close()
+		if !h.isClosed() {
+			h.setLink("", "", err.Error())
+		}
 		return
 	}
 	h.mu.Lock()
@@ -373,6 +486,8 @@ func (h *Host) servePeer(conn net.Conn) {
 	if old != nil {
 		old.conn.Close()
 	}
+	h.setLink("UP", "", "")
+	h.cfg.Logf("peer up: %s", p.role)
 	h.emit(map[string]any{"type": "peer", "status": "up", "peerRole": p.role})
 	for {
 		raw, err := nm.ReadFrame(conn)
@@ -384,6 +499,7 @@ func (h *Host) servePeer(conn net.Conn) {
 			continue
 		}
 		if r := p.replay.Accept(h.cfg.Key, f.Sid, f.Seq, f.Ts, f.Body, f.Mac, h.cfg.Now()); r != auth.RejectNone {
+			h.cfg.Logf("pipe frame rejected: %s (seq %d)", r, f.Seq)
 			h.emit(map[string]any{"type": "error", "error": "PIPE_REJECT", "reason": string(r)})
 			continue
 		}
@@ -402,6 +518,8 @@ func (h *Host) servePeer(conn net.Conn) {
 	}
 	h.mu.Unlock()
 	if current && !h.isClosed() {
+		h.cfg.Logf("peer down")
+		h.setLink("SEARCHING", "", "peer closed the link")
 		h.emit(map[string]any{"type": "peer", "status": "down"})
 	}
 }
