@@ -2,7 +2,8 @@
  * DOM → TableSnapshot (read only). Generic: any <table> whose header row matches one of the three observed
  * header sets. That the site renders «سفارش‌های من» as <table> elements is ASSUMED (only header texts were
  * observed); if it does not, nothing is identified and the popup says so — no guessing.
- * This module never clicks, focuses or types.
+ * This module never clicks, focuses or types. Hidden tables (inactive tab panes) are skipped, and the
+ * row elements are returned beside the snapshot so the slave executor can find the copier's own row.
  */
 import { identifyTable, type TableKind, type TableSnapshot } from "../../packages/core/src/tables";
 
@@ -23,11 +24,19 @@ export interface FoundTable {
   kind: TableKind;
   variant?: "DEMO" | "REAL";
   snapshot: TableSnapshot;
+  table: HTMLTableElement;
+  /** Body row elements, index-aligned with snapshot.rows. */
+  rowEls: HTMLTableRowElement[];
 }
+
+/** Inside an element the extension itself added (never read, never clicked). */
+export const isExtensionOwned = (el: Element) => el.closest("[data-dgsc-owned]") !== null;
+const isHidden = (el: Element) => el.closest("[hidden], [aria-hidden='true'], [style*='display: none'], [style*='display:none']") !== null;
 
 export function readTables(root: ParentNode = document): FoundTable[] {
   const found: FoundTable[] = [];
   root.querySelectorAll("table").forEach((table) => {
+    if (isExtensionOwned(table) || isHidden(table)) return;
     const headRow = table.querySelector("thead tr") ?? table.querySelector("tr");
     if (!headRow) return;
     const headers = [...headRow.querySelectorAll("th,td")].map(text);
@@ -39,7 +48,7 @@ export function readTables(root: ParentNode = document): FoundTable[] {
       const badges = cells[0] ? leafTexts(cells[0]) : [];
       return { cells: cells.map(text), ...(badges.length > 1 ? { kindBadges: badges } : {}) };
     });
-    found.push({ kind: id.kind, ...(id.variant ? { variant: id.variant } : {}), snapshot: { headers, rows } });
+    found.push({ kind: id.kind, ...(id.variant ? { variant: id.variant } : {}), snapshot: { headers, rows }, table, rowEls: bodyRows as HTMLTableRowElement[] });
   });
   return found;
 }
