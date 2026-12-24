@@ -84,6 +84,24 @@ jobs:
           if grep -qiF "$(head -c 24 "$inst/pairing.key")" "$DGSC_LOG_DIR"/*.log; then echo "pairing key text found in logs"; exit 1; fi
           cat "$DGSC_LOG_DIR"/*.log | tee ../host-logs-windows.txt
           "$inst/dgsc-host.exe" --diag | tee ../diag-windows.txt
+      - name: Installer re-run while dgsc-host.exe is running (0.4.2 file-in-use fix)
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'inst'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item dist/dgsc-host.exe, installer/install.ps1, installer/diag.cmd $stage
+          powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $stage 'install.ps1') | Tee-Object -FilePath ../installer-windows.txt
+          if ($LASTEXITCODE -ne 0) { throw 'first install failed' }
+          $exe = Join-Path $env:LOCALAPPDATA 'DGSC\dgsc-host.exe'
+          $psi = New-Object System.Diagnostics.ProcessStartInfo $exe, 'chrome-extension://biimiiinclpppkfchbngoddhflnbndib/'
+          $psi.UseShellExecute = $false; $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true
+          $proc = [System.Diagnostics.Process]::Start($psi)
+          Start-Sleep -Seconds 2
+          if ($proc.HasExited) { throw "host did not stay running (exit $($proc.ExitCode))" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $stage 'install.ps1') | Tee-Object -FilePath ../installer-windows.txt -Append
+          if ($LASTEXITCODE -ne 0) { throw 'install over a running host failed' }
+          if (-not $proc.HasExited) { throw 'running host was not stopped' }
+          if (-not (Select-String -Path ../installer-windows.txt -Pattern 'WARNING: 1 running' -Quiet)) { throw 'no warning printed' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -93,6 +111,7 @@ jobs:
             go-smoke-windows.txt
             host-logs-windows.txt
             diag-windows.txt
+            installer-windows.txt
 
   build-test:
     runs-on: ubuntu-24.04

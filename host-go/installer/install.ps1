@@ -13,7 +13,38 @@ $Key  = Join-Path $Dest 'pairing.key'
 
 Write-Host '== DaryaGold Smart Copier: installing the local bridge =='
 New-Item -ItemType Directory -Force -Path $Dest | Out-Null
-Copy-Item -Force (Join-Path $Src 'dgsc-host.exe') $Exe
+
+# A running dgsc-host.exe (started by an open Chrome/Firefox) locks the file: "Copy-Item: file in use".
+# Stop only OUR installed copy (same path), after saying so; the browsers start it again when they reopen.
+function Get-InstalledHost {
+  Get-Process -Name 'dgsc-host' -ErrorAction SilentlyContinue | Where-Object {
+    try { $_.Path -and ([IO.Path]::GetFullPath($_.Path) -ieq [IO.Path]::GetFullPath($Exe)) } catch { $false }
+  }
+}
+$running = @(Get-InstalledHost)
+if ($running.Count -gt 0) {
+  Write-Host ("WARNING: {0} running copy/copies of {1} (started by Chrome/Firefox). They will be stopped now;" -f $running.Count, $Exe) -ForegroundColor Yellow
+  Write-Host '         copying stops in both browsers until you close and reopen them (open trades are not touched).' -ForegroundColor Yellow
+  $running | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+  $running | ForEach-Object { try { $_.WaitForExit(5000) | Out-Null } catch { } }
+}
+$copied = $false
+for ($i = 1; $i -le 5 -and -not $copied; $i++) {
+  try {
+    Copy-Item -Force (Join-Path $Src 'dgsc-host.exe') $Exe -ErrorAction Stop
+    $copied = $true
+  } catch {
+    if ($i -eq 5) {
+      Write-Host ''
+      Write-Host "ERROR: could not replace $Exe - it is still in use." -ForegroundColor Red
+      Write-Host '       Close Chrome and Firefox completely (also from the system tray), then run install.cmd again.' -ForegroundColor Red
+      Write-Host "       Details: $($_.Exception.Message)" -ForegroundColor Red
+      exit 1
+    }
+    Get-InstalledHost | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Milliseconds (500 * $i)
+  }
+}
 $DiagSrc = Join-Path $Src 'diag.cmd'
 if (Test-Path $DiagSrc) { Copy-Item -Force $DiagSrc (Join-Path $Dest 'diag.cmd') }
 # Files extracted from a downloaded zip carry "Mark of the Web"; the browser starts the host silently, so clear it
