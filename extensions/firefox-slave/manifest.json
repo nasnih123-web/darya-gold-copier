@@ -2,16 +2,71 @@
   "manifest_version": 3,
   "name": "DaryaGold Smart Copier — Slave (Firefox)",
   "short_name": "DG Smart Copier",
-  "version": "0.1.0",
-  "description": "حساب مقصد DaryaGold — دریافت کپی یک‌طرفه از Chrome. نسخهٔ آزمایشی: فقط مشاهده، بدون کلیک.",
+  "version": "0.4.0",
+  "description": "حساب مقصد DaryaGold در Firefox — فرمان‌های Chrome را با همان حجم، حد سود و حد ضرر اجرا می‌کند؛ معاملات دستی شما را لمس نمی‌کند.",
   "browser_specific_settings": {
-    "gecko": { "id": "darya-gold-copier@local", "strict_min_version": "128.0", "data_collection_permissions": { "required": ["none"] } }
+    "gecko": {
+      "id": "darya-gold-copier@local",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
   },
-  "permissions": ["storage"],
-  "host_permissions": ["https://daryagold.com/market/demo/mazaneh*"],
-  "optional_host_permissions": ["https://daryagold.com/market/mazaneh*"],
-  "background": { "scripts": ["background.js"] },
-  "content_scripts": [{ "matches": ["https://daryagold.com/market/demo/mazaneh*"], "js": ["content.js"], "run_at": "document_idle" }],
-  "action": { "default_popup": "popup.html", "default_title": "DaryaGold Smart Copier — Slave", "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" } },
-  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+  "permissions": [
+    "storage",
+    "nativeMessaging",
+    "scripting",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://daryagold.com/market/demo/mazaneh*"
+  ],
+  "optional_host_permissions": [
+    "https://daryagold.com/market/mazaneh*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://daryagold.com/market/demo/mazaneh*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DaryaGold Smart Copier — Slave",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "emergency-stop": {
+      "suggested_key": {
+        "default": "Alt+Shift+X"
+      },
+      "description": "توقف اضطراری کپی"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
 }

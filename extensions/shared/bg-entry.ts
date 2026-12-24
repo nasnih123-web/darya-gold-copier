@@ -76,6 +76,9 @@ export function startExtensionBackground(role: Role): void {
     return rt;
   })();
 
+  chrome.runtime.onInstalled.addListener((d) => {
+    if (d.reason === "install") void chrome.tabs.create({ url: chrome.runtime.getURL("options.html#onboarding") });
+  });
   chrome.runtime.onConnect.addListener((p) => {
     if (p.name !== PAGE_PORT || p.sender?.id !== chrome.runtime.id || !p.sender?.tab) return;
     const port = wrapPort(p);

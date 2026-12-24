@@ -2,15 +2,61 @@
   "manifest_version": 3,
   "name": "DaryaGold Smart Copier — Master (Chrome)",
   "short_name": "DG Smart Copier",
-  "version": "0.1.0",
-  "version_name": "0.1.0-dev",
-  "description": "حساب اصلی DaryaGold — فقط مشاهدهٔ معاملات برای کپی یک‌طرفه به Firefox. نسخهٔ آزمایشی، بدون کلیک.",
+  "version": "0.4.0",
+  "version_name": "0.4.0",
+  "description": "حساب اصلی DaryaGold در Chrome — معاملات را مشاهده می‌کند و فرمان کپی را از طریق میزبان محلی به Firefox می‌فرستد. هیچ کلیکی روی سایت نمی‌کند.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmC0+R4NnZrVl+1zJTdcnS2bj6cfEsB2q8ApihvExBMYa16X6gmfRgMAcdoE1PmCQIU4xbKRWvGFdPxwq1LSHH2rt5zWExmD/o1/vNd5UUj98ZZlIMdE7jcEp0Anpd2gYsJHs6y05SLHsPSa6m4wwkTUtD8V5qBruGcvGz1XA2N36kkaNlV8h57BLOLF1vrnuzXx4YwJi5q6uGmJMF0eIPU8aJ3RVSpvCGF6Tydyfowf8PaNrnj2JAHDe/QDjIxQ3ltPIuHO2gjm5Dnw5VWcxbs9VITogmWpzKIf4alWGdVrbDNtlZrR+QiLa9v2MddIWzIEEw+e/6IQLTQL8wcUVHwIDAQAB",
   "minimum_chrome_version": "116",
-  "permissions": ["storage"],
-  "host_permissions": ["https://daryagold.com/market/demo/mazaneh*"],
-  "optional_host_permissions": ["https://daryagold.com/market/mazaneh*"],
-  "background": { "service_worker": "background.js" },
-  "content_scripts": [{ "matches": ["https://daryagold.com/market/demo/mazaneh*"], "js": ["content.js"], "run_at": "document_idle" }],
-  "action": { "default_popup": "popup.html", "default_title": "DaryaGold Smart Copier — Master", "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" } },
-  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+  "permissions": [
+    "storage",
+    "nativeMessaging",
+    "scripting",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://daryagold.com/market/demo/mazaneh*"
+  ],
+  "optional_host_permissions": [
+    "https://daryagold.com/market/mazaneh*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://daryagold.com/market/demo/mazaneh*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DaryaGold Smart Copier — Master",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "emergency-stop": {
+      "suggested_key": {
+        "default": "Alt+Shift+X"
+      },
+      "description": "توقف اضطراری کپی"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
 }

@@ -12,6 +12,7 @@ import { CopierDB } from "../../extensions/shared/db";
 import { MasterRuntime } from "../../extensions/shared/master-runtime";
 import { SlaveRuntime } from "../../extensions/shared/slave-runtime";
 import { runContent } from "../../extensions/shared/content-runtime";
+import { Executor } from "../../extensions/shared/executor";
 import type { BgEnv } from "../../extensions/shared/runtime-base";
 import type { BgToPage, PageToBg } from "../../extensions/shared/messages";
 import type { EngineSnapshot } from "../../packages/core/src/master-engine";
@@ -81,7 +82,7 @@ async function makeWorld(opts: { manualRows?: boolean } = {}): Promise<World> {
   // slave page
   const [bgEnd, pageEnd] = portPair<PageToBg, BgToPage>();
   slave.attachPage(bgEnd);
-  const content = runContent("SLAVE", pageEnd, { doc: document, win: window, now: () => Date.now(), href: () => DEMO });
+  const content = runContent("SLAVE", pageEnd, { doc: document, win: window, now: () => Date.now(), href: () => DEMO }, (x) => new Executor(x));
   // master page (synthetic snapshots)
   const [mBg] = portPair<PageToBg, BgToPage>();
   master.attachPage(mBg);
@@ -267,7 +268,7 @@ describe("FIXTURE recovery after restart", () => {
     await s.init();
     const [bgEnd, pageEnd] = portPair<PageToBg, BgToPage>();
     s.attachPage(bgEnd);
-    const c = runContent("SLAVE", pageEnd, { doc: document, win: window, now: () => Date.now(), href: () => DEMO });
+    const c = runContent("SLAVE", pageEnd, { doc: document, win: window, now: () => Date.now(), href: () => DEMO }, (x) => new Executor(x));
     await until(async () => (await e.db.getCommand(cmd.idempotencyKey))?.phase === "DONE");
     expect((await e.db.getCommand(cmd.idempotencyKey))?.status).toBe("CONFIRMED");
     expect((await e.db.getTrade(id))?.slaveLeg).toBe("OPEN");
@@ -286,7 +287,7 @@ describe("FIXTURE recovery after restart", () => {
     await s.init();
     const [bgEnd, pageEnd] = portPair<PageToBg, BgToPage>();
     s.attachPage(bgEnd);
-    const c = runContent("SLAVE", pageEnd, { doc: document, win: window, now: () => Date.now(), href: () => DEMO });
+    const c = runContent("SLAVE", pageEnd, { doc: document, win: window, now: () => Date.now(), href: () => DEMO }, (x) => new Executor(x));
     await until(async () => (await e.db.getCommand(cmd.idempotencyKey))?.phase === "DONE");
     expect((await e.db.getCommand(cmd.idempotencyKey))?.status).toBe("FAILED_NOT_SENT");
     expect(sim.clicks).toEqual({});

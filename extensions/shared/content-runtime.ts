@@ -7,7 +7,7 @@
  */
 import { DOM_PREFIX } from "../../packages/core/src/constants";
 import type { Role } from "../../packages/core/src/wire";
-import { Executor } from "./executor";
+import type { Executor, ExecutorDeps } from "./executor";
 import type { BgToPage, PageToBg, PortLike } from "./messages";
 import { readPage } from "./page-read";
 
@@ -18,7 +18,11 @@ export interface ContentDeps {
   href: () => string;
 }
 
-export function runContent(role: Role, port: PortLike<BgToPage, PageToBg>, d: ContentDeps): { executor: Executor | null; stop: () => void } {
+/**
+ * `makeExecutor` is passed only by the SLAVE entry, so the master bundle contains no executor code at all
+ * (scripts/validate.mjs checks the built master content script for click/typing code).
+ */
+export function runContent(role: Role, port: PortLike<BgToPage, PageToBg>, d: ContentDeps, makeExecutor?: (deps: ExecutorDeps) => Executor): { executor: Executor | null; stop: () => void } {
   const marker = `data-${DOM_PREFIX}instance`;
   const root = d.doc.documentElement;
   // Another instance already marked this document (a second install, or an orphan left by reloading the
@@ -40,8 +44,8 @@ export function runContent(role: Role, port: PortLike<BgToPage, PageToBg>, d: Co
 
   const waiters = new Map<string, (v: { ok: boolean; reason?: string }) => void>();
   const executor =
-    role === "SLAVE"
-      ? new Executor({
+    role === "SLAVE" && makeExecutor
+      ? makeExecutor({
           doc: d.doc,
           win: d.win,
           now: d.now,
