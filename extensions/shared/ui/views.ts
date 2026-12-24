@@ -426,7 +426,10 @@ export function statsView(vm: ViewModel, a: Actions): Child[] {
 // ───────────────────────────── تنظیمات ─────────────────────────────
 export function settingsView(vm: ViewModel, a: Actions): Child[] {
   const s = vm.settings;
+  const SLAVE_ONLY = new Set<keyof typeof LIMITS>(["maxQty", "maxOpenCopies", "maxOpenAgeMs", "confirmTimeoutMs"]);
   const numField = (key: keyof typeof LIMITS, label: string, hint: string) => {
+    // Execution limits are enforced by the Firefox executor; on Chrome they would have no effect, so no input here.
+    if (vm.role === "MASTER" && SLAVE_ONLY.has(key)) return h("div", { class: "field" }, h("div", {}, h("div", { class: "fl" }, label), h("div", { class: "fh" }, hint)), h("span", { class: "meta" }, "در تنظیمات افزونهٔ Firefox"));
     const [lo, hi] = LIMITS[key];
     const input = h("input", { class: "input", type: "number", min: String(lo), max: String(hi), value: String(s[key]), "data-setting": key });
     input.addEventListener("change", () => void a.op("saveSettings", { settings: { [key]: Number(input.value) } }).then(() => a.flash("ذخیره شد")));
