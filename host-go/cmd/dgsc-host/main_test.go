@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/nasnih123-web/darya-gold-copier/host-go/internal/bridge"
@@ -24,5 +26,26 @@ func TestRoleFromArgs(t *testing.T) {
 		if r != c.role || ok != c.ok {
 			t.Errorf("%v ⇒ %q %v, want %q %v", c.args, r, ok, c.role, c.ok)
 		}
+	}
+}
+
+func TestRotatingLog(t *testing.T) {
+	dir := t.TempDir()
+	p := dir + "/host-master.log"
+	l, err := openRotatingLog(p, "MASTER")
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := strings.Repeat("x", 1000)
+	for i := 0; i < 600; i++ { // ~600 KB > logMaxBytes
+		l.Printf("%s", line)
+	}
+	l.Close()
+	st, err := os.Stat(p)
+	if err != nil || st.Size() > logMaxBytes {
+		t.Fatalf("current log not rotated: %v %v", st, err)
+	}
+	if _, err := os.Stat(p + ".1"); err != nil {
+		t.Fatalf("no .1 file: %v", err)
 	}
 }

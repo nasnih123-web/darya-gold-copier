@@ -10,8 +10,10 @@
 //	dgsc-host.exe --gen-key <file>       create the pairing key if it does not exist (never overwrites)
 //	dgsc-host.exe --fingerprint <file>   print the key fingerprint shown in both extensions
 //	dgsc-host.exe --version
+//	dgsc-host.exe --diag                 print a diagnostic report (no secrets) — used by diag.cmd
 //
-// Nothing is logged except to stderr (the browser's log), and never message contents.
+// Logs go to stderr (the browser's log) and to %LOCALAPPDATA%\DaryaGoldCopier\logs\host-<role>.log
+// (see logfile.go): never the pairing key (fingerprint only), never message bodies.
 package main
 
 import (
@@ -21,13 +23,17 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/nasnih123-web/darya-gold-copier/host-go/internal/pipe"
+
 	"github.com/nasnih123-web/darya-gold-copier/host-go/internal/auth"
 	"github.com/nasnih123-web/darya-gold-copier/host-go/internal/bridge"
 )
 
 const (
-	Version = "0.4.0"
-	GeckoID = "darya-gold-copier@local"
+	Version  = "0.4.1"
+	GeckoID  = "darya-gold-copier@local"
+	ChromeID = "biimiiinclpppkfchbngoddhflnbndib"
+	HostName = "ir.dgsc.copier_host"
 )
 
 // roleFromArgs derives the role from how the browser started us; --role=… is accepted for tests.
@@ -68,6 +74,9 @@ func main() {
 		case "--version":
 			fmt.Println(Version)
 			return
+		case "--diag":
+			runDiag(os.Stdout)
+			return
 		case "--gen-key":
 			if len(args) < 2 {
 				logger.Fatal("usage: --gen-key <file>")
@@ -96,18 +105,39 @@ func main() {
 	}
 	role, ok := roleFromArgs(args)
 	if !ok {
+		if fl, err := openRotatingLog(logPath("unknown"), "?"); err == nil {
+			fl.Printf("refused: unknown caller, args=%q", args)
+			fl.Close()
+		}
 		logger.Fatal("unknown caller: expected a chrome-extension:// origin or the Firefox add-on id")
 	}
-	cfg := bridge.Config{Role: role, Version: Version, Logf: logger.Printf}
+	logf := logger.Printf
+	fl, ferr := openRotatingLog(logPath(string(role)), string(role))
+	if ferr == nil {
+		defer fl.Close()
+		logf = func(format string, a ...any) {
+			logger.Printf(format, a...)
+			fl.Printf(format, a...)
+		}
+	} else {
+		logger.Printf("log file unavailable: %v", ferr)
+	}
+	exe, _ := os.Executable()
+	logf("start %s role=%s args=%q exe=%s", Version, role, args, exe)
+	logf("%s; %s", userFacts(), processFacts())
+	cfg := bridge.Config{Role: role, Version: Version, Logf: logf, PipeName: pipe.DefaultName()}
+	logf("pipe %s (name from %s)", pipe.Path(cfg.PipeName), pipe.NameSource())
 	if k, err := auth.LoadKey(keyPath()); err != nil {
 		cfg.KeyError = "NO_PAIRING_KEY"
-		logger.Printf("pairing key unavailable: %v", err)
+		logf("pairing key unavailable at %s: %v", keyPath(), err)
 	} else {
 		cfg.Key = k
+		logf("pairing key %s fingerprint %s", keyPath(), auth.Fingerprint(k))
 	}
 	h := bridge.New(cfg, os.Stdout)
 	if err := h.Run(os.Stdin); err != nil {
-		logger.Printf("stopped: %v", err)
+		logf("stopped: %v", err)
 		os.Exit(1)
 	}
+	logf("browser closed the port; exit")
 }
