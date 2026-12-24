@@ -73,6 +73,17 @@ jobs:
         run: |
           ./dist/dgsc-host.exe --gen-key "$RUNNER_TEMP/dgsc.key"
           DGSC_KEY_FILE="$RUNNER_TEMP/dgsc.key" python scripts/smoke.py ./dist/dgsc-host.exe "dgsc-smoke-$GITHUB_RUN_ID" 2>&1 | tee ../go-smoke-windows.txt; test "${PIPESTATUS[0]}" -eq 0
+      - name: Process smoke on Windows — installed layout (pairing.key beside the exe, default SID pipe name, file logs)
+        run: |
+          inst="$RUNNER_TEMP/DGSC"; mkdir -p "$inst"; cp dist/dgsc-host.exe "$inst/"
+          "$inst/dgsc-host.exe" --gen-key "$inst/pairing.key"
+          export DGSC_LOG_DIR="$RUNNER_TEMP/logs"; unset DGSC_KEY_FILE DGSC_PIPE
+          python scripts/smoke.py "$inst/dgsc-host.exe" - 2>&1 | tee -a ../go-smoke-windows.txt; test "${PIPESTATUS[0]}" -eq 0
+          grep -q "link UP" "$DGSC_LOG_DIR/host-master.log" && grep -q "link UP" "$DGSC_LOG_DIR/host-slave.log"
+          grep -q 'pipe \\\\.\\pipe\\dgsc-copier-S-1-' "$DGSC_LOG_DIR/host-master.log"
+          if grep -qiF "$(head -c 24 "$inst/pairing.key")" "$DGSC_LOG_DIR"/*.log; then echo "pairing key text found in logs"; exit 1; fi
+          cat "$DGSC_LOG_DIR"/*.log | tee ../host-logs-windows.txt
+          "$inst/dgsc-host.exe" --diag | tee ../diag-windows.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -80,6 +91,8 @@ jobs:
           path: |
             go-test-windows.txt
             go-smoke-windows.txt
+            host-logs-windows.txt
+            diag-windows.txt
 
   build-test:
     runs-on: ubuntu-24.04

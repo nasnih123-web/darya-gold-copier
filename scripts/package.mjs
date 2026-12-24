@@ -1,5 +1,5 @@
 // Packages the release into <out> (default release/): Chrome zip, Firefox zip + unsigned .xpi, Windows host zip
-// (exe + installer + Persian guide), INSTALL.fa.md and SHA256SUMS. Needs `npm run build` and
+// (exe + installer + diag.cmd + Persian guide), INSTALL.fa.md and SHA256SUMS. Needs `npm run build` and
 // host-go/dist/dgsc-host.exe (GOOS=windows GOARCH=amd64 go build). Uses the system `zip` (-X: no extra attributes).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -23,7 +23,7 @@ copyFileSync(firefox, join(out, `darya-gold-copier-firefox-slave-${V}-unsigned.x
 const stage = join(out, ".host");
 mkdirSync(stage, { recursive: true });
 copyFileSync(exe, join(stage, "dgsc-host.exe"));
-for (const f of ["install.cmd", "install.ps1", "uninstall.cmd", "uninstall.ps1"]) copyFileSync(join("host-go/installer", f), join(stage, f));
+for (const f of ["install.cmd", "install.ps1", "uninstall.cmd", "uninstall.ps1", "diag.cmd"]) copyFileSync(join("host-go/installer", f), join(stage, f));
 copyFileSync("docs/INSTALL.fa.md", join(stage, "INSTALL.fa.md"));
 writeFileSync(
   join(stage, "THIRD_PARTY.txt"),

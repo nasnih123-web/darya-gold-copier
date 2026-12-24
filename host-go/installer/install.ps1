@@ -14,6 +14,8 @@ $Key  = Join-Path $Dest 'pairing.key'
 Write-Host '== DaryaGold Smart Copier: installing the local bridge =='
 New-Item -ItemType Directory -Force -Path $Dest | Out-Null
 Copy-Item -Force (Join-Path $Src 'dgsc-host.exe') $Exe
+$DiagSrc = Join-Path $Src 'diag.cmd'
+if (Test-Path $DiagSrc) { Copy-Item -Force $DiagSrc (Join-Path $Dest 'diag.cmd') }
 # Files extracted from a downloaded zip carry "Mark of the Web"; the browser starts the host silently, so clear it
 # on our own copied exe (same as Properties > Unblock). This does not change any Windows security setting.
 Unblock-File -Path $Exe
@@ -38,4 +40,5 @@ $fp = & $Exe --fingerprint $Key
 Write-Host ''
 Write-Host "Installed to: $Dest"
 Write-Host "Pairing key: $r (fingerprint $fp - both extensions must show this same code)"
-Write-Host 'Now restart Chrome and Firefox.'
+Write-Host 'Now close Chrome and Firefox completely and open them again.'
+Write-Host "If the two browsers do not connect: run diag.cmd (also in $Dest) and send diag.txt from your Desktop."
