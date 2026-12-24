@@ -1,29 +1,34 @@
 # DaryaGold Smart Copier
 
-افزونهٔ مرورگر برای کپی **یک‌طرفهٔ** معاملات بین دو حساب DaryaGold: Chrome (حساب اصلی، فقط مشاهده) ← Firefox (حساب مقصد).
-مستقل از افزونهٔ قدیمی `darya-gold-bot` (نام، gecko id `darya-gold-copier@local`، پیشوند DOM `dgsc-`، ذخیره‌سازی و آیکون جدا).
+افزونهٔ مرورگر برای کپی **یک‌طرفهٔ** معاملات بین دو حساب DaryaGold: Chrome (حساب اصلی، فقط مشاهده) ← Firefox (حساب مقصد، اجرا)، از طریق یک میزبان محلی کوچک (Native Messaging، Go). بدون سرویس ابری.
+مستقل از افزونهٔ قدیمی `darya-gold-bot` (نام، gecko id `darya-gold-copier@local`، پیشوند DOM `dgsc-`، ذخیره‌سازی، میزبان `ir.dgsc.copier_host` و آیکون جدا).
 
-> **وضعیت (0.1.0-dev، فاز ۱ تا ۳):** فقط مشاهده. هیچ کدی روی بازار (دمو یا واقعی) کلیک یا تایپ نمی‌کند. ارتباط دو مرورگر هنوز پیاده‌سازی نشده است.
+> **وضعیت 0.4.0 (فاز ۴):** کپی معاملات «سریع» (باز و بستن) پیاده‌سازی و در **FIXTURE** آزموده شده است. روی سایت واقعی، Chrome/Firefox واقعی و ویندوز **هنوز اجرا نشده**. بازار واقعی قفل است تا مالک مرحلهٔ ۷ را در هر دو مرورگر کامل کند. کپی سفارش در انتظار («اوردر»)، ویرایش حد سود/ضرر و لغو: فقط تشخیص و توقف (به‌زودی — نیاز به کالیبره).
 
 ## اسناد
-- `docs/reports/PHASE1_FEASIBILITY.fa.md` — امکان‌سنجی، روش‌ها، ریسک قوانین، جدول صداقت
-- `docs/reports/REAL_MARKET_OBSERVATION_2026-12-24.md` — مشاهدهٔ فقط‌خواندنی صفحهٔ واقعی و فرم «اوردر»
-- `docs/PHASE2_ARCHITECTURE.fa.md` — معماری، انتقال محلی، مدل رویداد، پایگاه داده، بازیابی، قفل بازار واقعی
-- `docs/PHASE3_UIUX.fa.md` — طراحی رابط؛ نمونهٔ اولیهٔ ایستا در `ui/prototype/`، تصاویر در `docs/ui/`
+- `docs/INSTALL.fa.md` — **راهنمای نصب ویندوز** (برای غیربرنامه‌نویس)
+- `docs/reports/PHASE4_DEVELOPMENT.fa.md` — آنچه ساخته شد، آزمون‌ها، تأخیر FIXTURE، جدول صداقت
+- `docs/reports/PHASE1_FEASIBILITY.fa.md` — امکان‌سنجی
+- `docs/reports/REAL_MARKET_OBSERVATION_2026-12-24.md` — مشاهدهٔ فقط‌خواندنی صفحهٔ واقعی
+- `docs/PHASE2_ARCHITECTURE.fa.md` — معماری
+- `docs/PHASE3_UIUX.fa.md` — طراحی رابط؛ تصاویر فاز ۴ در `docs/ui/phase4/`
 
 ## ساختار
 | مسیر | محتوا |
 |---|---|
-| `packages/core` | TypeScript بدون DOM: ارقام فارسی، سه جدول جدا («معاملات باز»، «اوردرها»، «تاریخچه»)، تشخیص تغییر، تأیید بستن، شناسه‌ها، تأخیر، ماشین حالت، قفل واقعی، پاکت HMAC |
-| `extensions/chrome-master` | MV3، service worker، فقط مشاهده |
-| `extensions/firefox-slave` | MV3، `background.scripts`، فقط مشاهده در این فاز |
-| `extensions/shared` | مشاهده‌گر DOM، پنجرهٔ افزونه، آیکون‌ها |
-| `host/` | قاب‌بندی Native Messaging و manifestهای میزبان (پل named pipe هنوز ساخته نشده) |
+| `packages/core` | TypeScript بدون DOM: سه جدول، تشخیص، `MasterEngine`، منطق Slave (تأیید، تطبیق، دروازه)، آمار، تنظیمات، قفل واقعی، بدنه‌های wire |
+| `extensions/shared` | خواندن صفحه، Executor (فقط در باندل Firefox)، فهرست ممنوع، IndexedDB، NativeTransport، runtimeهای پس‌زمینه، رابط کاربری |
+| `extensions/chrome-master`, `extensions/firefox-slave` | manifest و ورودی‌ها |
+| `host-go/` | میزبان Native Messaging (Go): قاب‌بندی، جفت‌سازی HMAC، pipe ویندوز / unix socket، نصب‌کننده |
+| `tests/` | شبیه‌ساز FIXTURE صفحه، آزمون یکپارچگی، harness |
+| `e2e/` | Playwright E2E (FIXTURE) |
 
 ## دستورها
 ```
 npm ci
-npm run typecheck && npm run lint && npm test
-npm run build      # dist/chrome-master و dist/firefox-slave
-npm run validate
+npm run ci                       # typecheck + lint + vitest + build + validate
+npx playwright test              # E2E (FIXTURE)
+cd host-go && go test ./...      # میزبان
+GOOS=windows GOARCH=amd64 go build -o dist/dgsc-host.exe ./cmd/dgsc-host
+node scripts/package.mjs release # بسته‌ها + SHA256SUMS
 ```
