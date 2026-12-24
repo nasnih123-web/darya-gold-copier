@@ -4,12 +4,44 @@ package pipe
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"os"
+	"os/user"
 	"path/filepath"
 	"syscall"
 	"time"
 )
+
+const userTagSource = "user name"
+
+func userTag() string {
+	if u, err := user.Current(); err == nil && u.Username != "" {
+		return u.Username
+	}
+	return fmt.Sprintf("uid%d", os.Getuid())
+}
+
+// Path is the OS-level endpoint for a name.
+func Path(name string) string { return path(name) }
+
+// ErrDetail renders an error for logs/UI (Windows adds the numeric error code).
+func ErrDetail(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+// Probe reports whether a server currently owns the endpoint, without performing a handshake.
+func Probe(name string) (bool, string) {
+	c, err := net.DialTimeout("unix", path(name), 300*time.Millisecond)
+	if err != nil {
+		return false, ErrDetail(err)
+	}
+	c.Close()
+	return true, "a server accepted a connection"
+}
 
 func path(name string) string {
 	if filepath.IsAbs(name) {
