@@ -1,8 +1,11 @@
 /**
- * The «ثبت سفارش» card of the slave page (adapted from the old repo's observed-page.ts / dom-actuator.ts,
- * re-checked against the 2026-12-24 observation): tabs «سریع» / «اوردر», inputs «حجم», «حد ضرر», «حد سود»,
- * buttons «خرید» / «فروش». Everything is found by its visible label inside that card, every time (no stored
- * selectors). Only the «سریع» tab is ever used; the executor never switches tabs.
+ * The «ثبت سفارش» card of the slave page, checked (0.4.2) against the REAL demo markup the owner saved from
+ * Firefox on 2026-12-24 (sanitized copy: fixtures/real-demo-2026-12-24/, OBSERVED-SANITIZED):
+ *   h3 «ثبت سفارش» → sibling div.flex.bg-gray-100.rounded-xl.p-1 with two <button tabindex="0"> «سریع» /
+ *   «اوردر» (no aria-selected, no role — selection is only visible in the Tailwind classes);
+ *   <label>«حجم»</label> + input[type=number] with −/+ icon buttons (type=button, never clicked);
+ *   «حد ضرر» / «حد سود» the same; buttons «خرید» / «فروش» (svg icon + text, no <form>).
+ * Everything is found by its visible label inside that card, every time (no stored selectors). Only the «سریع» tab is ever used; the executor never switches tabs.
  *
  * UNVERIFIED on the live site: that writing an input through the native value setter + input/change events
  * updates the site's (React/Next.js) state. The executor therefore reads every value back, and only a new
@@ -24,7 +27,49 @@ export function selectionOf(el: Element): boolean | null {
   const ds = el.getAttribute("data-state");
   if (ds === "active" || ds === "on" || ds === "checked") return true;
   if (ds === "inactive" || ds === "off" || ds === "unchecked") return false;
-  if (/\b(active|selected|is-active|current)\b/i.test(el.getAttribute("class") ?? "")) return true;
+  // Whole class tokens only: "active:scale-95" (Tailwind press variant) must not read as "active".
+  const tokens = (el.getAttribute("class") ?? "").split(/\s+/);
+  if (tokens.some((c) => /^(active|selected|is-active|current)$/i.test(c))) return true;
+  return null;
+}
+
+/**
+ * Tailwind styling of the «سریع»/«اوردر» segmented control, OBSERVED on the real demo page (saved by the
+ * owner from Firefox, 2026-12-24 — fixtures/real-demo-2026-12-24): no aria/role/data-state at all; the
+ * selected button carries `bg-white … text-indigo-700 … shadow-md` (dark: gradient), the other one
+ * `text-gray-600 … hover:bg-gray-200/50`. Whole class tokens only; a variant (hover:, dark:) never counts
+ * as the base style except the dark gradient, which only the selected one has.
+ */
+const SELECTED_MARKS = [/^shadow-md$/, /^bg-white$/, /^text-indigo-700$/, /^dark:bg-gradient-to-r$/];
+const UNSELECTED_MARKS = [/^text-gray-[4-6]00$/, /^hover:bg-gray-200(\/\d+)?$/, /^hover:text-gray-900$/];
+
+/** "SELECTED" / "UNSELECTED" by the observed class styling, or null when the classes say neither or both. */
+export function styleSelection(el: Element): "SELECTED" | "UNSELECTED" | null {
+  const tokens = (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+  const sel = SELECTED_MARKS.filter((re) => tokens.some((t) => re.test(t))).length;
+  const uns = UNSELECTED_MARKS.filter((re) => tokens.some((t) => re.test(t))).length;
+  if (sel >= 2 && uns === 0) return "SELECTED";
+  if (uns >= 1 && sel === 0) return "UNSELECTED";
+  return null;
+}
+
+/**
+ * Which of two sibling tab buttons is selected. ARIA/data-state first (when the site has it, it is the
+ * truth); otherwise the observed class styling, compared between the two: exactly one SELECTED and the
+ * other UNSELECTED, else null (refuse).
+ */
+export function selectedOfPair(a: Element, b: Element): "A" | "B" | null {
+  const sa = selectionOf(a);
+  const sb = selectionOf(b);
+  if (sa !== null || sb !== null) {
+    if (sa === true && sb !== true) return "A";
+    if (sb === true && sa !== true) return "B";
+    return null;
+  }
+  const ca = styleSelection(a);
+  const cb = styleSelection(b);
+  if (ca === "SELECTED" && cb === "UNSELECTED") return "A";
+  if (cb === "SELECTED" && ca === "UNSELECTED") return "B";
   return null;
 }
 
@@ -70,15 +115,25 @@ function uniqueButton(card: Element, text: string): HTMLElement | null {
 export function readOrderForm(doc: Document): OrderForm | null {
   const card = findOrderCard(doc);
   if (!card) return null;
-  const tabEl = (t: string) => siteElements(card).filter((e) => norm(e.textContent) === t && (e.tagName === "BUTTON" || /^(tab|button)$/.test(e.getAttribute("role") ?? "")));
+  const tabEl = (t: string) => siteElements(card).filter((e) => norm(e.textContent) === t && (e.tagName === "BUTTON" || /^(tab|button)$/.test(e.getAttribute("role") ?? "")) && !isHidden(e));
   const q = tabEl("سریع");
   const o = tabEl("اوردر");
+  // «قیمت» (limit price) input: absent on «سریع», expected on «اوردر» (the latter NOT observed — the saved
+  // page had «سریع» selected). A «قیمت» input next to an apparently selected «سریع» ⇒ ambiguous ⇒ refuse.
+  const priceLabel = siteElements(card).some((e) => /^قیمت( |$|\()/.test(ownText(e)) && !/^قیمت لحظه/.test(ownText(e)) && !isHidden(e));
+  const inputs = siteElements(card).filter((e) => e.tagName === "INPUT" && !["button", "submit", "checkbox", "radio", "hidden"].includes((e as HTMLInputElement).type) && !isHidden(e)).length;
   let tab: OrderTab = "UNKNOWN";
-  if (q.length === 1 && o.length === 1) {
-    const qs = selectionOf(q[0]!);
-    const os = selectionOf(o[0]!);
-    if (qs === true && os !== true) tab = "QUICK";
-    else if (os === true && qs !== true) tab = "ORDER";
+  let tabWhy = "زبانهٔ انتخاب‌شدهٔ «ثبت سفارش» مشخص نیست";
+  if (q.length !== 1 || o.length !== 1) tabWhy += ` (دکمه‌های «سریع»=${q.length}، «اوردر»=${o.length}؛ باید هر کدام دقیقاً یکی باشد)`;
+  else if (q[0]!.parentElement !== o[0]!.parentElement) tabWhy += " («سریع» و «اوردر» هم‌والد نیستند)";
+  else {
+    const which = selectedOfPair(q[0]!, o[0]!);
+    if (which === "B") tab = "ORDER";
+    else if (which === "A") {
+      if (priceLabel) tabWhy += " («سریع» انتخاب به نظر می‌رسد ولی ورودی «قیمت» دیده می‌شود)";
+      else if (inputs !== 3) tabWhy += ` («سریع» انتخاب به نظر می‌رسد ولی ${inputs} ورودی هست؛ در «سریع» فقط حجم/حد ضرر/حد سود)`;
+      else tab = "QUICK";
+    } else tabWhy += " (نشانهٔ انتخاب دو دکمه یکتا نیست)";
   }
   const f: OrderForm = {
     card,
@@ -90,7 +145,7 @@ export function readOrderForm(doc: Document): OrderForm | null {
     sell: uniqueButton(card, "فروش"),
     problems: [],
   };
-  if (tab !== "QUICK") f.problems.push(tab === "ORDER" ? "زبانهٔ «اوردر» انتخاب است؛ فقط «سریع» مجاز است" : "زبانهٔ انتخاب‌شدهٔ «ثبت سفارش» مشخص نیست");
+  if (tab !== "QUICK") f.problems.push(tab === "ORDER" ? "زبانهٔ «اوردر» انتخاب است؛ فقط «سریع» مجاز است" : tabWhy);
   if (!f.volume) f.problems.push("ورودی «حجم» پیدا نشد");
   if (!f.tp) f.problems.push("ورودی «حد سود» پیدا نشد");
   if (!f.sl) f.problems.push("ورودی «حد ضرر» پیدا نشد");
