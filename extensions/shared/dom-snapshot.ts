@@ -1,9 +1,13 @@
 /**
  * DOM → TableSnapshot (read only). Generic: any <table> whose header row matches one of the three observed
- * header sets. That the site renders «سفارش‌های من» as <table> elements is ASSUMED (only header texts were
- * observed); if it does not, nothing is identified and the popup says so — no guessing.
- * This module never clicks, focuses or types. Hidden tables (inactive tab panes) are skipped, and the
- * row elements are returned beside the snapshot so the slave executor can find the copier's own row.
+ * header sets. OBSERVED (real demo page saved 2026-12-24, fixtures/real-demo-2026-12-24): «سفارش‌های من» is
+ * three real <table class="w-full"> elements with <thead>/<tbody>; an empty table has one <tr> with one <td>
+ * holding the empty-state text. All three are in the DOM at once; the inactive tab panes are wrapped in a
+ * Tailwind `<div class="hidden">` (a CSS class, not the `hidden` attribute) and are still read here — the saved
+ * page shows all three panes rendered. Whether React keeps an inactive pane LIVE is UNKNOWN, so the UI still
+ * asks to keep «معاملات باز» selected. Panes hidden by the `hidden` attribute / aria-hidden / inline
+ * display:none are skipped. The row elements are returned beside the snapshot so the slave executor can find
+ * the copier's own row. This module never clicks, focuses or types.
  */
 import { identifyTable, type TableKind, type TableSnapshot } from "../../packages/core/src/tables";
 
