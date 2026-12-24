@@ -1,0 +1,136 @@
+/**
+ * Extension background entry (Chrome MV3 service worker / Firefox MV3 background scripts): builds the real
+ * environment (storage, IndexedDB, native transport, notifications, permissions) and wires the runtime to
+ * the page port, the popup/options pages and the emergency-stop keyboard command.
+ */
+import { REAL_MAZANEH_URL } from "../../packages/core/src/url";
+import type { Role } from "../../packages/core/src/wire";
+import { CopierDB } from "./db";
+import { MasterRuntime } from "./master-runtime";
+import { PAGE_PORT, type BgToPage, type PageToBg, type PortLike } from "./messages";
+import type { BgEnv, KV } from "./runtime-base";
+import { SlaveRuntime } from "./slave-runtime";
+import { NativeTransport } from "./transport";
+import type { UiRequest } from "./ui-protocol";
+
+export const REAL_PATTERN = `${REAL_MAZANEH_URL}*`;
+const REAL_SCRIPT_ID = "dgsc-real";
+
+const kv = (area: chrome.storage.StorageArea): KV => ({
+  get: async <T>(k: string) => (await area.get(k))[k] as T | undefined,
+  set: (k, v) => area.set({ [k]: v }),
+});
+
+function wrapPort(p: chrome.runtime.Port): PortLike<PageToBg, BgToPage> {
+  return {
+    post: (m) => {
+      try {
+        p.postMessage(m);
+      } catch {
+        /* page gone */
+      }
+    },
+    onMessage: (cb) => p.onMessage.addListener((m: PageToBg) => cb(m)),
+    onDisconnect: (cb) => p.onDisconnect.addListener(() => cb()),
+  };
+}
+
+/**
+ * MV3: every listener is registered synchronously on startup (a service worker woken by a page connecting
+ * must find its onConnect listener); work is queued behind `ready` until the database and runtime exist.
+ */
+export function startExtensionBackground(role: Role): void {
+  let changedTimer: ReturnType<typeof setTimeout> | null = null;
+  const ready: Promise<MasterRuntime | SlaveRuntime> = (async () => {
+    const env: BgEnv = {
+      role,
+      fixture: false,
+      now: () => Date.now(),
+      local: kv(chrome.storage.local),
+      session: kv(chrome.storage.session),
+      db: await CopierDB.open(),
+      transport: new NativeTransport(),
+      notify: (title, message) => {
+        try {
+          void chrome.notifications.create({ type: "basic", iconUrl: chrome.runtime.getURL("icons/icon-128.png"), title, message });
+        } catch {
+          /* notifications unavailable */
+        }
+      },
+      realPermission: () => chrome.permissions.contains({ origins: [REAL_PATTERN] }),
+      ensureRealContentScript: async (granted) => {
+        const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [REAL_SCRIPT_ID] }).catch(() => []);
+        if (granted && existing.length === 0) await chrome.scripting.registerContentScripts([{ id: REAL_SCRIPT_ID, matches: [REAL_PATTERN], js: ["content.js"], runAt: "document_idle" }]).catch(() => undefined);
+        if (!granted && existing.length > 0) await chrome.scripting.unregisterContentScripts({ ids: [REAL_SCRIPT_ID] }).catch(() => undefined);
+      },
+      changed: () => {
+        if (changedTimer) return;
+        changedTimer = setTimeout(() => {
+          changedTimer = null;
+          chrome.runtime.sendMessage({ type: "dgsc.changed" }).catch(() => undefined);
+        }, 150);
+      },
+    };
+    const rt = role === "MASTER" ? new MasterRuntime(env) : new SlaveRuntime(env);
+    await rt.init();
+    return rt;
+  })();
+
+  chrome.runtime.onConnect.addListener((p) => {
+    if (p.name !== PAGE_PORT || p.sender?.id !== chrome.runtime.id || !p.sender?.tab) return;
+    const port = wrapPort(p);
+    // Buffer page messages until the runtime is ready, then hand the port over.
+    const early: PageToBg[] = [];
+    const buffer = (m: PageToBg) => void early.push(m);
+    p.onMessage.addListener(buffer);
+    void ready.then((rt) => {
+      p.onMessage.removeListener(buffer);
+      rt.attachPage(port);
+      for (const m of early) void rt.onPageMessage(m);
+    });
+  });
+  chrome.runtime.onMessage.addListener((msg: UiRequest, sender, sendResponse) => {
+    if (!msg || msg.type !== "dgsc.ui" || sender.id !== chrome.runtime.id || sender.tab) return;
+    void ready.then((rt) => handleUi(rt, msg)).then(sendResponse, (e: unknown) => sendResponse({ error: String(e) }));
+    return true;
+  });
+  chrome.commands?.onCommand.addListener((c) => {
+    if (c === "emergency-stop") void ready.then((rt) => rt.emergency());
+  });
+  const permChanged = () => void ready.then(async (rt) => rt.setRealPermission(await rt.env.realPermission()));
+  chrome.permissions.onAdded?.addListener(permChanged);
+  chrome.permissions.onRemoved?.addListener(permChanged);
+}
+
+export async function handleUi(rt: MasterRuntime | SlaveRuntime, msg: UiRequest): Promise<unknown> {
+  switch (msg.op) {
+    case "get":
+      return rt.viewModel();
+    case "start":
+      return rt instanceof MasterRuntime ? rt.start() : { ok: false, reasons: ["شروع فقط از Chrome"] };
+    case "stop":
+      await rt.stop();
+      return { ok: true };
+    case "emergency":
+      await rt.emergency();
+      return { ok: true };
+    case "reset":
+      await rt.reset();
+      return { ok: true };
+    case "saveSettings":
+      await rt.saveSettings(msg.settings);
+      return { ok: true };
+    case "onboarding":
+      await rt.updateOnboarding(msg.patch);
+      return { ok: true };
+    case "testLink":
+      return rt.testLink();
+    case "realPermission":
+      await rt.setRealPermission(msg.granted);
+      return { ok: true };
+    case "clearAlerts":
+      await rt.env.db.clearAlerts();
+      rt.env.changed();
+      return { ok: true };
+  }
+}

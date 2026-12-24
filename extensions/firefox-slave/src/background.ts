@@ -1,2 +1,2 @@
-import { startBackground } from "../../shared/background";
-startBackground();
+import { startExtensionBackground } from "../../shared/bg-entry";
+startExtensionBackground("SLAVE");
