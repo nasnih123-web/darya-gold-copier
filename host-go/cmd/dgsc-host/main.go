@@ -30,7 +30,7 @@ import (
 )
 
 const (
-	Version  = "0.4.3"
+	Version  = "0.4.4"
 	GeckoID  = "darya-gold-copier@local"
 	ChromeID = "biimiiinclpppkfchbngoddhflnbndib"
 	HostName = "ir.dgsc.copier_host"

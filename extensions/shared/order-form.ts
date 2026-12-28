@@ -167,13 +167,36 @@ export function inputValue(el: HTMLInputElement): number | null {
  */
 export function writeInput(win: Window, el: HTMLInputElement, value: number | null, label: string): string | null {
   if (el.readOnly || el.disabled) return `«${label}» فقط‌خواندنی/غیرفعال است`;
-  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el) as object, "value")?.set;
+  // 0.4.4: in a Firefox content script `el` and `win` are Xray wrappers, so the React (Next.js) page never
+  // saw the 0.4.3 write as a user edit: the DOM showed «حجم» 1 but the page state stayed empty and «خرید» opened
+  // nothing (owner PC, 2026-12-28). Write through the PAGE realm instead (wrappedJSObject: the page's own
+  // HTMLInputElement setter, bypassing React's value tracker exactly like a typed edit). Chrome has no Xrays.
+  type W = { wrappedJSObject?: unknown };
+  const pageEl = ((el as unknown as W).wrappedJSObject ?? el) as HTMLInputElement;
+  const pageWin = ((win as unknown as W).wrappedJSObject ?? win) as Window & typeof globalThis;
+  const proto = pageWin.HTMLInputElement?.prototype ?? Object.getPrototypeOf(pageEl);
+  const setter = Object.getOwnPropertyDescriptor(proto as object, "value")?.set;
   if (!setter) return `نوشتن در «${label}» ممکن نیست`;
-  setter.call(el, value === null ? "" : String(value));
-  const Ev = (win as Window & typeof globalThis).Event;
-  el.dispatchEvent(new Ev("input", { bubbles: true }));
-  el.dispatchEvent(new Ev("change", { bubbles: true }));
+  el.focus();
+  setter.call(pageEl, value === null ? "" : String(value));
+  // createEvent + initEvent: no options object has to cross the content/page boundary.
+  for (const type of ["input", "change"]) {
+    const ev = el.ownerDocument.createEvent("Event");
+    ev.initEvent(type, true, false);
+    el.dispatchEvent(ev);
+  }
+  el.blur();
   const back = inputValue(el);
   if (value === null ? back !== null : back !== value) return `بازخوانی «${label}» = ${back === null ? "خالی" : back} ≠ ${value === null ? "خالی" : value}`;
   return null;
+}
+
+/** react-toastify messages on the page (the real demo page ships Toastify; observed 2026-12-24). Read-only. */
+export function readToasts(doc: Document): string[] {
+  const out: string[] = [];
+  for (const el of Array.from(doc.querySelectorAll(".Toastify__toast, [role=alert]"))) {
+    const t = norm(el.textContent);
+    if (t && t.length < 300 && !out.includes(t)) out.push(t);
+  }
+  return out;
 }

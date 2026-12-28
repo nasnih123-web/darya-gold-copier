@@ -19,7 +19,7 @@ import type { ClosedTrade } from "../../packages/core/src/tables";
 import type { CloseCmd, OpenMarketCmd } from "../../packages/core/src/wire";
 import { denyReason, isButtonLike, norm } from "./denylist";
 import type { ExecResult } from "./messages";
-import { inputValue, readOrderForm, writeInput } from "./order-form";
+import { inputValue, readOrderForm, readToasts, writeInput } from "./order-form";
 import { readPage } from "./page-read";
 
 export interface ExecutorDeps {
@@ -113,14 +113,19 @@ export class Executor {
     const tClick = this.fire(btn);
     this.d.clicked(cmd.idempotencyKey, tClick);
     const spec = { side: cmd.side, qty: cmd.qty, tp: cmd.tp, sl: cmd.sl };
+    const toasts = new Set<string>();
     const r = await waitFor(this.d.doc, confirmTimeoutMs, () => {
+      for (const t of readToasts(this.d.doc)) toasts.add(t);
       const rd = readPage(this.d.doc, this.d.href());
       if (!rd.snap.readable.open) return null;
       const c = confirmOpen(spec, preKeys, rd.snap.open);
       return c.status === "NOT_YET" ? null : c;
     });
     const tConfirm = this.d.now();
-    if (!r) return { status: "UNKNOWN", detail: `پس از کلیک، در ${confirmTimeoutMs} ms ردیف تازه‌ای در «معاملات باز» دیده نشد`, tClick };
+    if (!r) {
+      const msg = toasts.size ? ` — پیام سایت: «${[...toasts].join(" | ")}»` : " — پیام سایتی دیده نشد";
+      return { status: "UNKNOWN", detail: `پس از کلیک، در ${confirmTimeoutMs} ms ردیف تازه‌ای در «معاملات باز» دیده نشد${msg}`, tClick };
+    }
     if (r.status === "CONFIRMED") return { status: "CONFIRMED", slaveKey: r.key, slavePrice: r.row.price, slaveTime: r.row.time, tClick, tConfirm };
     const desc = r.rows.map((x) => `${x.side} ${x.qty} TP ${x.tp ?? "—"} SL ${x.sl ?? "—"}`).join("، ");
     return { status: "MISMATCH", detail: `ردیف تازه با فرمان نمی‌خواند یا مبهم است: ${desc}`, tClick, tConfirm };
