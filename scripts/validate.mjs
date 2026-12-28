@@ -8,7 +8,7 @@ const fail = (m) => { console.error("VALIDATE FAIL:", m); process.exitCode = 1; 
 const CHROME_ID = /CHROME_EXTENSION_ID = "([a-p]{32})"/.exec(readFileSync("packages/core/src/constants.ts", "utf8"))[1];
 const ALLOWED_HOSTS = ["https://daryagold.com/market/demo/mazaneh*"];
 const OPTIONAL_HOSTS = ["https://daryagold.com/market/mazaneh*"];
-const PERMS = ["storage", "nativeMessaging", "scripting", "notifications"];
+const PERMS = ["storage", "nativeMessaging", "scripting", "notifications", "alarms"];
 const TYPING = [/dispatchEvent\(/, /new MouseEvent/, /new PointerEvent/, /new InputEvent/, /\.focus\(/];
 const clicks = (src) => (src.match(/\.click\(\)/g) ?? []).length;
 
@@ -17,7 +17,7 @@ for (const dir of ["chrome-master", "firefox-slave"]) {
   const m = JSON.parse(readFileSync(join(base, "manifest.json"), "utf8"));
   if (m.manifest_version !== 3) fail(`${dir}: not MV3`);
   if (!m.name.startsWith("DaryaGold Smart Copier")) fail(`${dir}: name`);
-  if (m.version !== "0.4.2") fail(`${dir}: version ${m.version}`);
+  if (m.version !== "0.4.3") fail(`${dir}: version ${m.version}`);
   if (JSON.stringify(m.permissions) !== JSON.stringify(PERMS)) fail(`${dir}: permissions must be exactly ${PERMS}`);
   if (JSON.stringify(m.host_permissions) !== JSON.stringify(ALLOWED_HOSTS)) fail(`${dir}: host_permissions`);
   if (JSON.stringify(m.optional_host_permissions) !== JSON.stringify(OPTIONAL_HOSTS)) fail(`${dir}: optional_host_permissions`);

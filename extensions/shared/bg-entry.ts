@@ -15,6 +15,7 @@ import type { UiRequest } from "./ui-protocol";
 
 export const REAL_PATTERN = `${REAL_MAZANEH_URL}*`;
 const REAL_SCRIPT_ID = "dgsc-real";
+export const KEEPALIVE_ALARM = "dgsc-keepalive";
 
 const kv = (area: chrome.storage.StorageArea): KV => ({
   get: async <T>(k: string) => (await area.get(k))[k] as T | undefined,
@@ -114,6 +115,21 @@ export function startExtensionBackground(role: Role): void {
   chrome.commands?.onCommand.addListener((c) => {
     if (c === "emergency-stop") void ready().then((rt) => rt.emergency(), () => undefined);
   });
+  // Keep-alive (0.4.3). Firefox MV3 background is an event page: since Firefox 104 (Mozilla bug 1770696) an
+  // OPEN native-messaging port resets its idle timer, so the page is not suspended while dgsc-host is connected.
+  // The gap is a disconnected host: the reconnect setTimeout dies with a suspended page, and nothing reopens the
+  // port. A 30 s alarm wakes the background and calls transport.start() (idempotent: no-op while a port is open).
+  // Chrome's service worker gets the same guard (an open native port also keeps it alive since Chrome 105).
+  const ensureLink = () => void ready().then((rt) => rt.env.transport.start(), () => undefined);
+  try {
+    void chrome.alarms?.create(KEEPALIVE_ALARM, { periodInMinutes: 0.5 });
+    chrome.alarms?.onAlarm.addListener((a) => {
+      if (a.name === KEEPALIVE_ALARM) ensureLink();
+    });
+  } catch {
+    /* alarms unavailable */
+  }
+  chrome.runtime.onStartup?.addListener(ensureLink);
   const permChanged = () => void ready().then(async (rt) => rt.setRealPermission(await rt.env.realPermission()), () => undefined);
   chrome.permissions.onAdded?.addListener(permChanged);
   chrome.permissions.onRemoved?.addListener(permChanged);
